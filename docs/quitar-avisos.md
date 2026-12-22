@@ -125,6 +125,15 @@ El parcheador **no** flashea. Opciones:
 - [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) → `cmf_watch_utils.ota_client`
   (necesita `pair` antes: `python -m cmf_watch_utils.cmf_watch --address <MAC> pair`).
 
+Ejemplo con `cmf-watch-utils`:
+
+```bash
+cd cmf-watch-utils
+uv run --locked python -m cmf_watch_utils.cmf_watch --address <MAC> pair   # empareja y guarda la clave
+uv run --locked python -m cmf_watch_utils.ota_client \
+  --image ../mi_watch_sin_avisos.bin --address <MAC> --version 0100014d
+```
+
 Pasos:
 
 1. Reloj en el cargador, cerca del PC, **Bluetooth del móvil apagado**

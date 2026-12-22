@@ -35,6 +35,7 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
 ## Requisitos
 
 - Python 3 (solo biblioteca estándar: `lzma`, `zlib`, `struct`, `json`, `tkinter`).
+  La GUI necesita Tkinter (en Fedora/Bazzite ya viene; en Debian/Ubuntu: `sudo apt install python3-tk`).
 - La imagen oficial `JX402_w3pro_V1.0.1.77.bin` (SHA-256
   `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). Se consigue
   en Nothing Archive o en los dumps de
