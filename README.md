@@ -16,6 +16,17 @@ recompression and the `AOTA` container CRCs.
 > (`jx402_08`). Patching and flashing firmware is irreversible if you get it
 > wrong: keep a copy of the official image and read [Risks](#risks-and-recovery).
 
+## Why
+
+Back in September 2026 I emailed Nothing Support asking whether the «My Goals»
+notifications could be turned off, and explaining why it matters: with ADHD,
+unsolicited "goal pending" pop-ups several times a day break whatever focus I
+managed to get into and add guilt about a goal I never set. Support was kind and
+confirmed what I feared: unlike the water or inactivity reminders, the goal
+notifications have no toggle in Nothing X or on the watch. They said they would
+pass the request to the product team. Nothing had changed by 1.0.1.77, so instead
+of waiting I patched the firmware myself.
+
 ## What can be removed
 
 | Feature (`features.json`) | Effect | Sites |

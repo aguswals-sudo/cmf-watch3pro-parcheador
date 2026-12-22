@@ -16,6 +16,17 @@ CRC del contenedor `AOTA`.
 > (`jx402_08`). Parchear y flashear firmware es irreversible si te equivocas:
 > haz copia de la imagen oficial y lee [Riesgos](#riesgos-y-recuperación).
 
+## Por qué
+
+En septiembre de 2026 escribí a Nothing Support preguntando si se podían apagar
+las notificaciones «My Goals» y explicando por qué me importa: con TDAH, los
+popups no pedidos de «meta pendiente» varias veces al día cortan el foco que
+conseguí y añaden culpa por una meta que ni me había propuesto. El soporte fue
+amable y confirmó lo que temía: a diferencia de los recordatorios de agua o de
+inactividad, las notificaciones de metas no tienen interruptor ni en Nothing X
+ni en el reloj. Dijeron que pasarían la petición al equipo de producto. En la
+1.0.1.77 seguía igual, así que en vez de esperar parcheé el firmware yo mismo.
+
 ## Qué se puede quitar
 
 | Feature (`features.json`) | Efecto | Sitios |
