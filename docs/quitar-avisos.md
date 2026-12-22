@@ -1,5 +1,7 @@
 # Cómo quitar los avisos del CMF Watch 3 Pro
 
+[🇬🇧 English](remove-alerts.md) | 🇪🇸 Español
+
 Guía completa para eliminar del firmware **1.0.1.77** (`jx402_08`) los avisos
 emergentes del reloj (popups/msgbox) sin perder funciones: metas, sedentarismo,
 agua, frecuencia cardíaca, SpO2, estrés y detección de deporte.
@@ -177,4 +179,4 @@ versión.
   conectado al móvil. Gira la pantalla / apaga BT del móvil / `bluetoothctl power off/on`.
 - Imagen generada pero sin efecto → revisa el tamaño del `TEMP.bin` (debe ser
   ~1.55 MB) y rebuild con XZ 2 MiB; o genera con `wp2apps ota-image`.
-- `otro.xml` `<version>`: no lo toques nunca.
+- `ota.xml` `<version>`: no lo toques nunca.
