@@ -143,6 +143,12 @@ y en ningún caso está avalado por Nothing. Úsalo bajo tu responsabilidad.
 
 Este proyecto se ha hecho con ayuda de IA: Agustín diseñó, probó y validó el trabajo (análisis del firmware, parches y flasheo en un reloj real) usando **Hermes Agent**, un asistente de IA, para escribir la mayor parte del código y la documentación. Cada parche se comprobó contra la imagen oficial y se probó en el reloj; aun así, revisa el código antes de flashear.
 
+## Apoyo
+
+Si esto te ha ahorrado alguna molestia, puedes invitarme a un café (100 % opcional):
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/awals)
+
 ## Créditos y licencia
 
 - Licencia: **AGPL-3.0-or-later** (`LICENSE`), porque `parcheador/repack.py`

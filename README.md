@@ -141,6 +141,12 @@ Use at your own risk.
 
 This project was built with AI assistance: Agustín designed, tested and validated the work (firmware analysis, patches, flashing on a real watch) using **Hermes Agent**, an AI assistant, to write most of the code and docs. Every patch was verified against the official image and tested on the watch; still, review the code yourself before flashing.
 
+## Support
+
+If this saved you some annoyance, you can invite me to a coffee (completely optional):
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/awals)
+
 ## Credits and license
 
 - License: **AGPL-3.0-or-later** (`LICENSE`), because `parcheador/repack.py` comes
