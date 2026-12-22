@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "firmware": {
+    "commercial_version": "1.0.1.77",
+    "version_name": "1.00_2604181507",
+    "board_name": "jx402_08",
+    "base_va": "0x10000000",
+    "app_partition": "fw0_sys",
+    "app_file": "app.bin",
+    "official_sha256": "cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352"
+  },
+  "features": [
+    {
+      "id": "mygoals",
+      "title": "Quita el aviso 'My Goals' (meta diaria alcanzada)",
+      "description": "Neutraliza los 5 envíos del evento de metas (send_ui.goal_ach_data: pasos, distancia y calorías) sustituyendo cada llamada BL por nop;nop.",
+      "patches": [
+        {
+          "va": "0x100bdde2",
+          "expect": "19f16af8",
+          "new": "00bf00bf",
+          "note": "BL -> nop ; nop (sitio 1/5 de build_patch.py)"
+        },
+        {
+          "va": "0x100bde34",
+          "expect": "19f141f8",
+          "new": "00bf00bf",
+          "note": "BL -> nop ; nop (sitio 2/5 de build_patch.py)"
+        },
+        {
+          "va": "0x100bde82",
+          "expect": "19f11af8",
+          "new": "00bf00bf",
+          "note": "BL -> nop ; nop (sitio 3/5 de build_patch.py)"
+        },
+        {
+          "va": "0x100bdeb6",
+          "expect": "19f100f8",
+          "new": "00bf00bf",
+          "note": "BL -> nop ; nop (sitio 4/5 de build_patch.py)"
+        },
+        {
+          "va": "0x100bdeee",
+          "expect": "18f1e4ff",
+          "new": "00bf00bf",
+          "note": "BL -> nop ; nop (sitio 5/5 de build_patch.py)"
+        }
+      ]
+    },
+    {
+      "id": "sedentary_reminder",
+      "title": "Quita el recordatorio de sedentarismo",
+      "description": "Neutraliza las dos llamadas de presentación del msgbox SEDENTARY_MSGBOX_ID (0x125) sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop. Mantiene el resto de comprobaciones, contadores y logs.",
+      "confidence": "alto",
+      "evidence": [
+        "msgbox id 0x125 = SEDENTARY_MSGBOX_ID (cadena en 0x10279b95, tabla de nombres 0x10221c70)",
+        "0x101ad708 check_sedentary_view (log 0x102b0696 'jx-check_sedentary_view wear_on:%d sleep:%d'), llamado desde 0x101fc73c",
+        "0x101adeb0..0x101ae024 handler de eventos tipo sensor_service_callback_jx; caso arg=3 con logs 0x102b08fd 'jx-ALGO_OUT_EVT_SEDENTARY is %d' y 0x102b091f",
+        "barrido exhaustivo de llamadas a 0x101d6eba: solo estos dos sitios usan el id 0x125"
+      ],
+      "patches": [
+        {
+          "va": "0x101ad728",
+          "expect": "29f0c7fb",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en check_sedentary_view: tras movw r0,#0x125; r1=0; condiciones cbnz previas intactas"
+        },
+        {
+          "va": "0x101adf26",
+          "expect": "28f0c8ff",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en handler de evento ALGO_OUT_EVT_SEDENTARY (caso arg=3): tras movw r0,#0x125; r1=0"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "drink_reminder",
+      "title": "Quita el recordatorio de beber agua",
+      "description": "Neutraliza la única llamada de presentación del msgbox DRINK_MSGBOX_ID (0x124) en la tarea periódica _drinkTask_proess sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop. Conserva el contador/intervalo y los logs.",
+      "confidence": "alto",
+      "evidence": [
+        "msgbox id 0x124 = DRINK_MSGBOX_ID (cadena en 0x10279b85, tabla de nombres 0x10221c60)",
+        "0x100e2ec4 _drinkTask_proess; logs 0x1027a434 'enter drink check', 0x1027a447 'cur_min = %d intervaltime=%d next_drink_remined=%d', 0x1027a49c '_drinkTask_proess intervaltime=%d switchflag=%d', 0x1027a4cd/_drinkTask_proess y 0x1027a4df di_periodtsk_drink",
+        "flujo verificado: ventana horaria + switchflag + check 0x100bdfcc + 0x100bdbf8()==0 + intervalo (contador en global); al cumplirse, mov.w r0,#0x124; r1=0; bl 0x101d6eba",
+        "barrido exhaustivo de llamadas a 0x101d6eba: único sitio con id 0x124"
+      ],
+      "patches": [
+        {
+          "va": "0x100e2fd6",
+          "expect": "f3f070ff",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en _drinkTask_proess: tras mov.w r0,#0x124; r1=0; se conserva la actualización de contador previa"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "hr_warning",
+      "title": "Quita los avisos de frecuencia cardiaca alta/baja",
+      "description": "Neutraliza la llamada real del msgbox HR_WARNING_MSGBOX_ID (0x123) dentro de check_heart_limit_value sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop. No toca la ruta de test SETMSGBOX.",
+      "confidence": "alto",
+      "evidence": [
+        "msgbox id 0x123 = HR_WARNING_MSGBOX_ID (cadena en 0x10279b70, tabla de nombres 0x10221c50)",
+        "0x100be1fc check_heart_limit_value (cadena 0x102709b6 en pool 0x100be4cc), único llamador 0x100de748 en _sensor_res_callback; log 0x10278b0d 'check_heart_limit_value return timerc:%d' y 0x10278b38 ' hr callback type:%d'",
+        "flujo verificado: comparación con límites max/min y contadores de tiempo (cmp r2,#0x3b); al cerrarse la ventana, movw r0,#0x123; strb r3,[r1]; strb r4,[r1,#1]; bl 0x101d6eba",
+        "existe otra llamada con id 0x123 en 0x100e5906, pero pertenece a la función SETMSGBOX de test (0x100e58b6; cadenas SETMSGBOX/HR_LOW/HR_HIGH/SPO2_LOW/STRESS_HIGH) y es compartida con el test de SpO2; se deja fuera a propósito"
+      ],
+      "patches": [
+        {
+          "va": "0x100be2fa",
+          "expect": "18f1defd",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en check_heart_limit_value: tras movw r0,#0x123 y relleno del payload; logs/reset de contadores intactos"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "spo2_warning",
+      "title": "Quita los avisos de SpO2 baja",
+      "description": "Neutraliza la llamada real del msgbox SPO2_WARNING_MSGBOX_ID (0x122) dentro de la comprobación de límite de SpO2 sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop. No toca la ruta de test SETMSGBOX.",
+      "confidence": "alto",
+      "evidence": [
+        "msgbox id 0x122 = SPO2_WARNING_MSGBOX_ID (cadena en 0x10279b59, tabla de nombres 0x10221c40)",
+        "0x100be608 (check de límite SpO2; pool 0x100be6fc 'spo2=%d min:%d', 0x1027004f 'spo2num=%d the spo2 min is finishing', 0x10270092 'spo2 min to 5 go'); único llamador 0x100deba6 en _sensor_res_callback; log 0x10278b4d 'check_spo2_limit_value return timerspo2:%d'",
+        "flujo verificado: flag global + r2==0 + 0x100bdbf8()==0; contador de lecturas bajas; al superar 4 (cmp r2,#4), mov.w r0,#0x122; payload {r7,r8}; bl 0x101d6eba en 0x100be684; luego 0x101ad454",
+        "la ruta de test SETMSGBOX (0x100e5906, rama mov.w r0,#0x122 en 0x100e593e) no se incluye; es un comando de test compartido con HR de test"
+      ],
+      "patches": [
+        {
+          "va": "0x100be684",
+          "expect": "18f119fc",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en check de SpO2: tras mov.w r0,#0x122 y payload; se conservan reset de contadores y llamada posterior 0x101ad454"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "stress_warning",
+      "title": "Quita los avisos de estrés alto",
+      "description": "Neutraliza la llamada del msgbox STRESS_WARNING_MSGBOX_ID (0x144) en la función de comprobación de estrés sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop. Cubre tanto la ruta de sensor como la de test, porque ambas convergen aquí.",
+      "confidence": "alto",
+      "evidence": [
+        "msgbox id 0x144 = STRESS_WARNING_MSGBOX_ID (cadena en 0x10279dd9, tabla de nombres 0x10221e60)",
+        "0x100be728 (logs 0x102700fd 'stress_limit val=%u limit:%u cnt:%u', 0x10270125 'send stress warning', 0x10270157 'reset stress_num = 0'); llamadores: 0x101adf80 (caso de estrés del handler de eventos sensor, arg=5, con 0x102b094f 'sensor_service_callback_jx_MINI STRESS...') y 0x100e5954 (SETMSGBOX test, r0=0x55)",
+        "flujo verificado: flags globales + 0x100bdbf8()==0 + comparación valor/límite/contador; al disparar, mov.w r0,#0x144; payload {r5,r7}; bl 0x101d6eba en 0x100be794"
+      ],
+      "patches": [
+        {
+          "va": "0x100be794",
+          "expect": "18f191fb",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en check de estrés: tras mov.w r0,#0x144 y payload; logs y reset de contador intactos"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "sport_detection",
+      "title": "Quita el aviso de detección automática de deporte",
+      "description": "Neutraliza las dos llamadas del msgbox SPORT_DETECTION_MSGBOX_ID (0x13b) sustituyendo el BL al mostrador de msgbox (0x101d6eba) por nop;nop.",
+      "confidence": "medio",
+      "evidence": [
+        "msgbox id 0x13b = SPORT_DETECTION_MSGBOX_ID (cadena en 0x10279d08, tabla de nombres 0x10221dd0)",
+        "0x100de9c6 en _sensor_res_callback (pool con 0x10278d6d 'sport_prompt_if', 0x10278ae1 'THIS IS AR_SPORT res->activity_detect:%d', 0x10278d07 '_sensor_res_callback'); rama ev_id 0xe/0xf, llama 0x100de658 y si !=0 muestra 0x13b",
+        "0x101ad98e en handler de eventos sensor (función 0x101ad944): misma lógica para r6=0xe/0xf, llama 0x100de658 y si !=0 muestra 0x13b",
+        "barrido exhaustivo de llamadas a 0x101d6eba: únicos dos sitios con id 0x13b; semántica de 'detección automática de deporte' inferida del id y cadenas sport_prompt_if/AR_SPORT"
+      ],
+      "patches": [
+        {
+          "va": "0x100de9c6",
+          "expect": "f8f078fa",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en _sensor_res_callback: tras movw r0,#0x13b; rama y log posteriores intactos"
+        },
+        {
+          "va": "0x101ad98e",
+          "expect": "29f094fa",
+          "new": "00bf00bf",
+          "note": "BL -> nop;nop en handler de eventos sensor: tras movw r0,#0x13b; log posterior intacto"
+        }
+      ],
+      "probado": "arranque verificado en reloj 19-dic (no prueba funcional de la notificacion)"
+    },
+    {
+      "id": "sin_ai_apps",
+      "title": "Quita el Asistente de voz, Essential News y la transcripción de grabación del menú de apps",
+      "description": "Reordena la tabla de 30 apps (0x10215788) para mandar al final las filas 12 (grabación) y 20 (asistente de voz), baja los bucles de 30 a 28 y fuerza el bit que oculta la fila 10 (Essential News). Deja intactos los filtros de women's health y ChatGPT.",
+      "patches": [
+        {
+          "va": "0x10215788",
+          "expect": "3cd0acbce61c521a6a000000d634ebf68d687c2ba9e91c10f2b020a6ad29474d17a71c10c3081be9c47c5fadf10000007dbc951320b5826c0dab0710331fc71c3a82eb2e1deb07105418d5f312383893b559071048c4f08771935bb9692106103797968972996b582bd81c105300591c300a61c731761c109da2e5b1d060b946fb000000180d3dbb4db2e0a8ed00000058e471aa4d9f225485f90910dd5b7b47e6c9e95631d00710f44734e6cfc69ddbdc0000004575be4459f84baac50000004c513d8f21ea7dc09000000024bf689b44a099768800000051b707e8841c04b0a13a07105b77e533c30de5d08c000000e9d238650feac8dfcf000000e85e9795c1af06a01c00000021dfa8045be5bf1c6100000059aa9812c7033ba8810000006faa7a877f13d9eacd00000055b31a6682ea4320ce000000b1ebf16aa6877e7f86000000f02b586409561da343000000d9e0fbde00bef32244000000c75dd9d71308d0764d000000",
+          "new": "3cd0acbce61c521a6a000000d634ebf68d687c2ba9e91c10f2b020a6ad29474d17a71c10c3081be9c47c5fadf10000007dbc951320b5826c0dab0710331fc71c3a82eb2e1deb07105418d5f312383893b559071048c4f08771935bb9692106103797968972996b582bd81c105300591c300a61c731761c109da2e5b1d060b946fb000000180d3dbb4db2e0a8ed000000dd5b7b47e6c9e95631d00710f44734e6cfc69ddbdc0000004575be4459f84baac50000004c513d8f21ea7dc09000000024bf689b44a099768800000051b707e8841c04b0a13a07105b77e533c30de5d08c000000e85e9795c1af06a01c00000021dfa8045be5bf1c6100000059aa9812c7033ba8810000006faa7a877f13d9eacd00000055b31a6682ea4320ce000000b1ebf16aa6877e7f86000000f02b586409561da343000000d9e0fbde00bef32244000000c75dd9d71308d0764d00000058e471aa4d9f225485f90910e9d238650feac8dfcf000000",
+          "note": "tabla de apps 30x12B reordenada: [0..11,13..19,21..29,12,20]"
+        },
+        {
+          "va": "0x101c7096",
+          "expect": "b0fa80f3",
+          "new": "002300bf",
+          "note": "bit2=0: oculta fila 10 (Essential News)"
+        },
+        {
+          "va": "0x10046ca0",
+          "expect": "1e2e",
+          "new": "1c2e",
+          "note": "circle: bucle widgets 30 -> 28"
+        },
+        {
+          "va": "0x10046b1c",
+          "expect": "1e2b",
+          "new": "1c2b",
+          "note": "circle: bucle ids 30 -> 28"
+        },
+        {
+          "va": "0x10046f28",
+          "expect": "1e2b",
+          "new": "1c2b",
+          "note": "list: bucle app_key 30 -> 28"
+        },
+        {
+          "va": "0x10046f72",
+          "expect": "1e2b",
+          "new": "1c2b",
+          "note": "list: bucle app_key2 30 -> 28"
+        }
+      ]
+    },
+    {
+      "id": "sin_metas_actividad",
+      "title": "Quita las metas de las pantallas de Actividad (pasos/calorías/de pie/ejercicio)",
+      "description": "El getter ux2sys_get(0x36) deja de leer las metas diarias: su literal pasa a un blob de ceros en 0x102bd1a0 y se anulan los 3 fallbacks (10000/30/12). Las vistas reciben objetivo 0 (= sin meta).",
+      "patches": [
+        {
+          "va": "0x100dbf44",
+          "expect": "48a50038",
+          "new": "a0d12b10",
+          "note": "literal del struct de metas -> blob de ceros 0x102bd1a0"
+        },
+        {
+          "va": "0x100dbf2a",
+          "expect": "42f21072",
+          "new": "002200bf",
+          "note": "fallback pasos 10000 -> 0"
+        },
+        {
+          "va": "0x100dbf34",
+          "expect": "1e22",
+          "new": "0022",
+          "note": "fallback ejercicio 30 -> 0"
+        },
+        {
+          "va": "0x100dbf3c",
+          "expect": "0c22",
+          "new": "0022",
+          "note": "fallback act_hours 12 -> 0"
+        }
+      ]
+    }
+  ]
+}
