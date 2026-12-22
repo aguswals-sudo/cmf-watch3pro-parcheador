@@ -105,6 +105,15 @@ El detalle completo, con las direcciones, está en
 - Los parches están verificados para **1.0.1.77**; otras versiones tienen otras
   direcciones (`expect` lo detecta y aborta el parche).
 
+## Aviso legal
+
+Proyecto no oficial, sin relación con Nothing Technology Ltd. («CMF by Nothing»
+es marca de sus titulares). Aquí no se distribuye firmware: solo se describen
+parches y se incluyen herramientas que aplican esos parches sobre la imagen que
+tú mismo consigas. El fin es de interoperabilidad y estudio (reverse engineering
+de firmware propio). Modificar el firmware de tu reloj puede anular la garantía
+y en ningún caso está avalado por Nothing. Úsalo bajo tu responsabilidad.
+
 ## Créditos y licencia
 
 - Licencia: **AGPL-3.0-or-later** (`LICENSE`), porque `parcheador/repack.py`
