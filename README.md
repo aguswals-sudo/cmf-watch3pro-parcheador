@@ -43,6 +43,28 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
 - Para **flashear** hace falta un flasher BLE aparte (ver
   [docs/quitar-avisos.md](docs/quitar-avisos.md#5-flashear)).
 
+Comprueba que la imagen es la correcta antes de usarla:
+
+```bash
+sha256sum JX402_w3pro_V1.0.1.77.bin
+# debe dar: cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352
+```
+
+## Seguridad
+
+- **No toca el reloj**: el parcheador solo lee la imagen de entrada y escribe una
+  imagen nueva; no abre BLE, ni lanza procesos, ni sobrescribe la entrada
+  (`--out` no puede ser igual a `--image`).
+- **`expect` obligatorio**: cada parche comprueba los bytes originales; si la
+  imagen no es exactamente la 1.0.1.77 descarga error y no escribe nada.
+- **Verificación en cadena**: tras parchear recalcula ACTH, `ota.xml` interno y
+  externo, recomprime `TEMP` y los CRC del `AOTA`; `verify` lo vuelve a
+  comprobar todo.
+- **Sin binarios en el repo**: no se redistribuye firmware; solo parches y
+  herramientas. El `.gitignore` excluye `*.bin`.
+- **Idempotente**: construir dos veces con las mismas features da el mismo
+  resultado; `--enable` vuelve a los bytes originales.
+
 ## Uso rápido (CLI)
 
 ```bash

@@ -19,7 +19,23 @@ import parcheador as P  # noqa: E402
 
 TITULO = "Parcheador CMF Watch 3 Pro"
 SUBTITULO = "Firmware oficial 1.0.1.77 · board jx402_08 · genera la imagen parcheada (no flashea)"
-IMAGEN_OFICIAL = HERE.parent / "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin"
+_NOMBRES_IMAGEN = (
+    "JX402_w3pro_V1.0.1.77.bin",
+    "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
+)
+
+
+def _imagen_por_defecto():
+    """La imagen oficial, si está junto al repo (cualquiera de los nombres usuales)."""
+    for nombre in _NOMBRES_IMAGEN:
+        for carpeta in (HERE.parent, HERE):
+            p = carpeta / nombre
+            if p.is_file():
+                return p
+    return HERE.parent / _NOMBRES_IMAGEN[0]
+
+
+IMAGEN_OFICIAL = _imagen_por_defecto()
 AYUDA_FLASH = (
     "Cómo flashear (resumen):\n"
     "  Usa el flasher del proyecto cmf-watch3pro-languages (repo/tools) o cmf-watch-utils.\n"
