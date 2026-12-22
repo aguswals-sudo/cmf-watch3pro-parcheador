@@ -139,6 +139,10 @@ tú mismo consigas. El fin es de interoperabilidad y estudio (reverse engineerin
 de firmware propio). Modificar el firmware de tu reloj puede anular la garantía
 y en ningún caso está avalado por Nothing. Úsalo bajo tu responsabilidad.
 
+## Uso de IA
+
+Este proyecto se ha hecho con ayuda de IA: Agustín diseñó, probó y validó el trabajo (análisis del firmware, parches y flasheo en un reloj real) usando **Hermes Agent**, un asistente de IA, para escribir la mayor parte del código y la documentación. Cada parche se comprobó contra la imagen oficial y se probó en el reloj; aun así, revisa el código antes de flashear.
+
 ## Créditos y licencia
 
 - Licencia: **AGPL-3.0-or-later** (`LICENSE`), porque `parcheador/repack.py`

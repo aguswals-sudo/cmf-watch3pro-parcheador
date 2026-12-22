@@ -137,6 +137,10 @@ interoperability and study (reverse engineering of your own device). Modifying
 your watch's firmware may void the warranty and is in no way endorsed by Nothing.
 Use at your own risk.
 
+## AI disclosure
+
+This project was built with AI assistance: Agustín designed, tested and validated the work (firmware analysis, patches, flashing on a real watch) using **Hermes Agent**, an AI assistant, to write most of the code and docs. Every patch was verified against the official image and tested on the watch; still, review the code yourself before flashing.
+
 ## Credits and license
 
 - License: **AGPL-3.0-or-later** (`LICENSE`), because `parcheador/repack.py` comes
