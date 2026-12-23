@@ -57,9 +57,16 @@ class CmfClient:
     async def connect(self):
         await self._open()
         try:
+            if hasattr(self.client, "_acquire_mtu"):
+                await self.client._acquire_mtu()
+        except Exception as e:
+            log(f"  note: MTU acquire failed: {e}")
+        try:
             mtu = self.client.mtu_size
+            log(f"  ATT MTU = {mtu}")
             if mtu and mtu > 23:
                 self.max_write = min(512, mtu - 3)
+            # con MTU 23 BlueZ hace long-write igualmente; no bajar de 180
         except Exception:
             pass
         log(f"connected, ATT max write = {self.max_write}")
@@ -67,10 +74,15 @@ class CmfClient:
         for svc in self.client.services:
             for ch in svc.characteristics:
                 props = ch.properties
-                if "write" in props:
-                    self._resp[ch.uuid.lower()] = True
+                u = ch.uuid.lower()
+                if u in (P.UUID_FW_WRITE, P.UUID_DATA_WRITE) and "write-without-response" in props:
+                    # los canales de datos/firmware van sin respuesta (con respuesta el
+                    # reloj devuelve ATT 0x0e Unlikely Error en las transferencias grandes)
+                    self._resp[u] = False
+                elif "write" in props:
+                    self._resp[u] = True
                 elif "write-without-response" in props:
-                    self._resp[ch.uuid.lower()] = False
+                    self._resp[u] = False
                 if os.environ.get("CMF_DEBUG") and ch.uuid.lower() in (
                         P.UUID_CMD_WRITE, P.UUID_DATA_WRITE, P.UUID_FW_WRITE, P.UUID_SHELL_WRITE):
                     log(f"  char {ch.uuid[-6:]} props={props}")
@@ -124,7 +136,17 @@ class CmfClient:
         for pkt in P.build_packets(cmd, payload, self.key, self.max_write):
             if os.environ.get("CMF_DEBUG"):
                 log(f"  TX {uuid[-6:]} cmd={cmd[1]:#06x}: {pkt.hex()}")
-            await self.client.write_gatt_char(uuid, pkt, response=self._resp.get(uuid, True))
+            for intento in range(4):
+                try:
+                    await self.client.write_gatt_char(uuid, pkt, response=self._resp.get(uuid, True))
+                    break
+                except Exception as e:  # noqa: BLE001 - reintento ante GATT transitorio
+                    if "UNLIKELY_ERROR" not in str(e).upper() and "Unlikely" not in str(e):
+                        raise
+                    log(f"  GATT error ({e}); reintento {intento + 1}/4 cmd={cmd[1]:#06x} len={len(pkt)}")
+                    if intento == 3:
+                        raise
+                    await asyncio.sleep(0.25 * (intento + 1))
 
     async def send_cmd(self, cmd, payload=b""):
         await self._write(P.UUID_CMD_WRITE, cmd, payload)

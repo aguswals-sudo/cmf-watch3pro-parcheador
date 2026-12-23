@@ -572,12 +572,18 @@ def lanzar_gui():
     root.bind_all("<MouseWheel>", _rueda)
 
     # ---------------- estado ---------------------------------------------------
+    log_pend = []
+
     def log(msg):
-        estado["log"].append(str(msg))
+        texto = str(msg)
+        estado["log"].append(texto)
+        if threading.current_thread() is not threading.main_thread():
+            log_pend.append(texto)
+            return
         txt = widgets.get("txt")
         if txt is not None and txt.winfo_exists():
             txt.configure(state="normal")
-            txt.insert("end", str(msg) + "\n")
+            txt.insert("end", texto + "\n")
             txt.see("end")
             txt.configure(state="disabled")
 
@@ -622,6 +628,15 @@ def lanzar_gui():
 
     def _tick_prog():
         _aplicar_prog()
+        if log_pend:
+            txt = widgets.get("txt")
+            if txt is not None and txt.winfo_exists():
+                txt.configure(state="normal")
+                for linea in log_pend:
+                    txt.insert("end", linea + "\n")
+                log_pend.clear()
+                txt.see("end")
+                txt.configure(state="disabled")
         root.after(200, _tick_prog)
 
     def guardar_campos():
@@ -923,6 +938,8 @@ def lanzar_gui():
                 import cmf_client
             except Exception as exc:  # noqa: BLE001
                 raise RuntimeError(t("ble_unavailable")) from exc
+
+            cmf_client.log = lambda m: log("[BLE] " + str(m))
 
             def progress(pct):
                 estado["prog"] = {"mode": "det", "val": int(pct), "text": t("flash_working")}
