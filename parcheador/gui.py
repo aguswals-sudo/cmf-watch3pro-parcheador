@@ -523,7 +523,16 @@ def lanzar_gui():
     from tkinter import filedialog, messagebox, ttk
 
     cfg = cargar_cfg()
-    feats = cfg["features"]
+    # sin_ai_apps queda solo para CLI/compatibilidad: en la GUI sus 3 apps son
+    # casillas individuales dentro de «Apps del menú» (no se puede combinar con ellas)
+    feats = [f for f in cfg["features"] if f["id"] != "sin_ai_apps"]
+
+    def normalizar_sel(ids):
+        ids = set(ids)
+        if "sin_ai_apps" in ids:
+            ids.discard("sin_ai_apps")
+            ids.update({"app_news", "app_voice", "app_recording"})
+        return ids
 
     try:
         sys.path.insert(0, str(HERE.parent / "configurador"))
@@ -1094,7 +1103,7 @@ def lanzar_gui():
         estado["in"] = h["in"]
         estado["out"] = h["out"]
         estado["out_auto"] = False
-        estado["sel"] = set(h["sel"])
+        estado["sel"] = normalizar_sel(h["sel"])
         estado["paso"] = 4
         construir()
 
