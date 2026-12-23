@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Interfaz gráfica (Tkinter) de CMF Watch 3 Pro Tools (parcheador).
+"""Interfaz gráfica (Tkinter) de CMF Watch 3 Pro Tools.
 
-Uso:
-    python3 gui.py
+Asistente por pasos: descargar la imagen oficial, elegir el reloj por BLE,
+marcar funciones a quitar, generar la imagen parcheada (con historial y
+comparación) y flashearla. Incluye una vista «Configurador» para los ajustes
+del reloj por BLE (horario de Raise to wake).
 
-Todo el trabajo lo hace parcheador.py (mismo directorio): esta ventana solo
-elige la imagen oficial, marca las funciones a quitar, genera la imagen
-parcheada y verifica imágenes. No usa BLE ni toca el reloj.
+No usa BLE salvo en los pasos de flashear/configurar y en la detección de
+dispositivos; el parcheo lo hace parcheador.py (mismo directorio).
 """
 import hashlib
 import json
 import os
 import sys
 import threading
+import urllib.request
 import webbrowser
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +25,8 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
+IMAGEN_URL = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
+              "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
 _NOMBRES_IMAGEN = (
     "JX402_w3pro_V1.0.1.77.bin",
     "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
@@ -35,15 +40,10 @@ def _imagen_por_defecto():
             p = carpeta / nombre
             if p.is_file():
                 return p
-    return HERE.parent / _NOMBRES_IMAGEN[0]
+    return Path.home() / "Descargas" / _NOMBRES_IMAGEN[0]
 
 
 IMAGEN_OFICIAL = _imagen_por_defecto()
-AYUDA_FLASH = (
-    "Cómo flashear (resumen):\n"
-    "  Usa el flasher del proyecto cmf-watch3pro-languages (repo/tools) o cmf-watch-utils.\n"
-    "Reloj en el cargador, cerca del PC y sin tocar; ~1 min. Comprobar después con cmf_test.py -> 1.0.1.77 = normal.\n"
-)
 
 
 # ----------------------------------------------------------------------------
@@ -135,41 +135,150 @@ def verificar(ruta_img, features_path=None, log=print):
     return chk
 
 
+def resumen_imagen(ruta_img, cfg=None):
+    """Lee una imagen y devuelve estado por feature (activa/desactivada/mixta/desconocida)."""
+    cfg = cfg or cargar_cfg()
+    blob = Path(ruta_img).read_bytes()
+    F, Fi, _h, _i = P.extract_app(blob, cfg, Path(ruta_img).name)
+    app = Fi["app.bin"]
+    filas = []
+    for feat in cfg["features"]:
+        n_exp, n_new, unknown = P.classify_feature(app, feat)
+        total = len(feat["patches"])
+        if n_new == total:
+            estado_f = "desactivada"
+        elif n_exp == total:
+            estado_f = "activa"
+        elif n_new == 0 and n_exp == 0:
+            estado_f = "desconocida"
+        else:
+            estado_f = "mixta"
+        filas.append((feat["id"], estado_f, n_new, total))
+    return {
+        "bytes": len(blob),
+        "sha256": hashlib.sha256(blob).hexdigest(),
+        "features": filas,
+    }
+
+
+def descargar_imagen(destino, cfg=None, progreso=None, log=print):
+    """Descarga la imagen oficial y verifica su SHA-256 contra features.json."""
+    cfg = cfg or cargar_cfg()
+    esperado = cfg["firmware"].get("official_sha256")
+    destino = Path(destino)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destino.with_suffix(destino.suffix + ".parte")
+    log(f"Descargando: {IMAGEN_URL}")
+    req = urllib.request.Request(IMAGEN_URL, headers={"User-Agent": "cmf-watch3pro-tools"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        leido = 0
+        while True:
+            trozo = r.read(64 * 1024)
+            if not trozo:
+                break
+            f.write(trozo)
+            leido += len(trozo)
+            if progreso:
+                progreso(leido, total)
+    sha = hashlib.sha256()
+    with open(tmp, "rb") as f:
+        for bloque in iter(lambda: f.read(1024 * 1024), b""):
+            sha.update(bloque)
+    got = sha.hexdigest()
+    if esperado and got != esperado:
+        tmp.unlink(missing_ok=True)
+        raise P.ParcheadorError(f"SHA-256 no coincide: {got} != {esperado}")
+    tmp.replace(destino)
+    log(f"Descargada: {destino} ({leido:,} B), SHA-256 OK")
+    return inspeccionar(destino, cfg, log=log)
+
+
 # ----------------------------------------------------------------------------
-# Traducciones y títulos de funciones
+# Traducciones
 # ----------------------------------------------------------------------------
 TEXTOS = {
     "es": {
-        "sub": "Firmware oficial 1.0.1.77 · board jx402_08 · genera la imagen parcheada; no flashea el reloj",
         "title_window": "CMF Watch 3 Pro Tools",
-        "s1": "Imagen oficial de entrada",
-        "h1": "El .bin original de Nothing (no se modifica)",
+        "sub": "Firmware oficial 1.0.1.77 · board jx402_08 · asistente: descargar, configurar, generar y flashear",
+        "wizard": "Asistente",
+        "config": "Configurador",
+        "step1": "1 · Imagen",
+        "step2": "2 · Reloj",
+        "step3": "3 · Funciones",
+        "step4": "4 · Generar",
+        "step5": "5 · Flashear",
+        "next": "Siguiente →",
+        "back": "← Atrás",
         "browse": "Examinar…",
+        "s1": "Imagen oficial de entrada",
+        "h1": "Descarga la imagen oficial de Nothing o elige una ya descargada",
+        "dl": "Descargar imagen oficial (45 MB)",
+        "dl_working": "Descargando imagen oficial…",
+        "dl_done": "Imagen descargada y verificada.",
         "no_image": "Sin imagen seleccionada.",
-        "s2": "Funciones a quitar",
-        "h2": "Marca lo que quieras desactivar del firmware",
+        "s2": "Reloj a flashear",
+        "h2": "Elige el dispositivo CMF por Bluetooth (solo necesario para flashear)",
+        "scan": "Buscar relojes",
+        "scanning": "Buscando relojes…",
+        "no_devices": "No se han encontrado relojes CMF. Enciende la pantalla del reloj y que el móvil no esté conectado a él.",
+        "device": "Reloj:",
+        "no_device": "Ningún reloj seleccionado (puedes elegirlo más tarde).",
+        "s3": "Funciones a quitar",
+        "h3": "Marca lo que quieras desactivar del firmware",
         "mark_all": "Marcar todas",
         "unmark_all": "Quitar marcas",
+        "preset_alerts": "Solo avisos",
+        "preset_all": "Todo (silencioso)",
+        "preset_none": "Nada",
         "n_sel": "{n} seleccionada{s}",
         "details": "Detalles",
         "hide": "Ocultar",
-        "s3": "Guardar imagen parcheada como",
-        "s4": "Mensajes",
+        "s4": "Generar imagen parcheada",
+        "h4": "Elige dónde guardarla y compárala con la oficial",
+        "out": "Guardar como:",
         "gen": "Generar imagen parcheada",
+        "gen_working": "Generando imagen parcheada…",
         "verify": "Verificar una imagen…",
+        "ver_working": "Verificando imagen…",
+        "open_folder": "Abrir carpeta",
+        "repeat_last": "Repetir última",
+        "history_none": "Sin historial todavía.",
+        "history_last": "Última: {ids} → {out}",
+        "cmp_title": "Resultado:",
+        "cmp_line": "· {fid}: {estado} ({n}/{total})",
+        "cmp_size": "Tamaño: {a:,} B → {b:,} B · SHA-256 {sha}…",
+        "s5": "Flashear el reloj",
+        "h5": "Solo si la imagen generada es correcta. Flashear es irreversible si algo va mal.",
+        "flash_warn": "⚠ Operación delicada: reloj en el cargador, cerca del PC, sin tocar y sin Bluetooth del móvil conectado. Asegúrate de tener la imagen oficial guardada para recuperarte.",
+        "flash_btn": "Flashear imagen generada",
+        "flash_working": "Flasheando el reloj… no toques nada",
+        "flash_ok": "Flasheo terminado. El reloj se reinicia para verificar e instalar.",
+        "flash_no_img": "Genera primero la imagen parcheada (paso 4).",
+        "flash_no_dev": "Elige un reloj en el paso 2 (o pulsa Buscar relojes).",
+        "flash_confirm": "¿Flashear el reloj ahora?\n\nReloj: {dev}\nImagen: {img}\n\nSi se corta a medias puede quedar inutilizable hasta reflashear la oficial.",
+        "s6": "Configurador del reloj",
+        "h6": "Ajustes en vivo por Bluetooth (Raise to wake y horario)",
+        "cfg_addr": "Dirección BLE:",
+        "cfg_on": "Encender (HH:MM):",
+        "cfg_off": "Apagar (HH:MM):",
+        "cfg_save": "Guardar horario",
+        "cfg_apply": "Aplicar según horario",
+        "cfg_on_now": "Encender ahora",
+        "cfg_off_now": "Apagar ahora",
+        "cfg_saved": "Horario guardado.",
+        "cfg_daemon": "Programación automática: ejecuta en el PC\n  python3 configurador/configurador.py daemon\n(o una unidad systemd; ver docs/programar-ajustes.md).",
+        "s7": "Mensajes",
         "ready": "Listo.",
-        "night": "Modo nocturno",
-        "day": "Modo diurno",
-        "help": "Cómo flashear: usa el flasher de cmf-watch3pro-languages o cmf-watch-utils; reloj en el cargador y sin tocar (~1 min).",
+        "night": "Modo nocturno / diurno",
         "repo": "Código en GitHub ↗",
-        "theme_tip": "Modo nocturno / diurno",
+        "browse_in": "Elige la imagen oficial del firmware",
+        "browse_out": "Guardar imagen parcheada",
         "img_ok": "Imagen OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
         "img_bad": "La imagen no es válida (ver mensajes).",
         "img_invalid": "Imagen no válida.",
         "error": "Error.",
         "working": "Trabajando…",
-        "gen_working": "Generando imagen parcheada…",
-        "ver_working": "Verificando imagen…",
         "done": "Hecho: {n:,} B · sha256 {s}…",
         "ver_ok": "Verificación OK.",
         "ver_bad": "Verificación con errores (ver mensajes).",
@@ -183,38 +292,93 @@ TEXTOS = {
         "log_generating": "Generando imagen parcheada · quitar: ",
         "log_verifying": "Verificando imagen AOTA",
         "log_error": "ERROR: ",
+        "log_cfg_ok": "Ajuste enviado: {ajuste} -> {valor}",
+        "log_dl": "Descargando imagen oficial…",
+        "log_flash": "Iniciando flasheo en {dev}…",
+        "ble_unavailable": "BLE no disponible: instala bleak y pycryptodome (pip install bleak pycryptodome).",
+        "cfg_missing_addr": "Falta la dirección BLE del reloj.",
     },
     "en": {
-        "sub": "Official firmware 1.0.1.77 · board jx402_08 · builds the patched image; does not flash the watch",
         "title_window": "CMF Watch 3 Pro Tools",
-        "s1": "Official input image",
-        "h1": "The original Nothing .bin (never modified)",
+        "sub": "Official firmware 1.0.1.77 · board jx402_08 · wizard: download, configure, build and flash",
+        "wizard": "Wizard",
+        "config": "Configurator",
+        "step1": "1 · Image",
+        "step2": "2 · Watch",
+        "step3": "3 · Features",
+        "step4": "4 · Build",
+        "step5": "5 · Flash",
+        "next": "Next →",
+        "back": "← Back",
         "browse": "Browse…",
+        "s1": "Official input image",
+        "h1": "Download the official Nothing image or pick an existing one",
+        "dl": "Download official image (45 MB)",
+        "dl_working": "Downloading official image…",
+        "dl_done": "Image downloaded and verified.",
         "no_image": "No image selected.",
-        "s2": "Features to remove",
-        "h2": "Tick what you want disabled in the firmware",
+        "s2": "Watch to flash",
+        "h2": "Pick the CMF device over Bluetooth (only needed to flash)",
+        "scan": "Scan for watches",
+        "scanning": "Scanning for watches…",
+        "no_devices": "No CMF watch found. Wake the watch screen and make sure the phone is not connected to it.",
+        "device": "Watch:",
+        "no_device": "No watch selected (you can pick it later).",
+        "s3": "Features to remove",
+        "h3": "Tick what you want disabled in the firmware",
         "mark_all": "Mark all",
         "unmark_all": "Clear all",
+        "preset_alerts": "Alerts only",
+        "preset_all": "All (silent)",
+        "preset_none": "None",
         "n_sel": "{n} selected",
         "details": "Details",
         "hide": "Hide",
-        "s3": "Save patched image as",
-        "s4": "Messages",
+        "s4": "Build patched image",
+        "h4": "Choose where to save it and compare with the official one",
+        "out": "Save as:",
         "gen": "Build patched image",
+        "gen_working": "Building patched image…",
         "verify": "Verify an image…",
+        "ver_working": "Verifying image…",
+        "open_folder": "Open folder",
+        "repeat_last": "Repeat last",
+        "history_none": "No history yet.",
+        "history_last": "Last: {ids} → {out}",
+        "cmp_title": "Result:",
+        "cmp_line": "· {fid}: {estado} ({n}/{total})",
+        "cmp_size": "Size: {a:,} B → {b:,} B · SHA-256 {sha}…",
+        "s5": "Flash the watch",
+        "h5": "Only if the generated image is right. Flashing is irreversible if something goes wrong.",
+        "flash_warn": "⚠ Careful: watch on the charger, near the PC, hands off and phone Bluetooth disconnected. Keep the official image to recover.",
+        "flash_btn": "Flash generated image",
+        "flash_working": "Flashing the watch… do not touch it",
+        "flash_ok": "Flashing done. The watch reboots to verify and install.",
+        "flash_no_img": "Build the patched image first (step 4).",
+        "flash_no_dev": "Pick a watch in step 2 (or press Scan for watches).",
+        "flash_confirm": "Flash the watch now?\n\nWatch: {dev}\nImage: {img}\n\nIf interrupted it may become unusable until reflashed with the official image.",
+        "s6": "Watch configurator",
+        "h6": "Live Bluetooth settings (Raise to wake and schedule)",
+        "cfg_addr": "BLE address:",
+        "cfg_on": "Turn on (HH:MM):",
+        "cfg_off": "Turn off (HH:MM):",
+        "cfg_save": "Save schedule",
+        "cfg_apply": "Apply per schedule",
+        "cfg_on_now": "Turn on now",
+        "cfg_off_now": "Turn off now",
+        "cfg_saved": "Schedule saved.",
+        "cfg_daemon": "Automatic scheduling: run on the PC\n  python3 configurador/configurador.py daemon\n(or a systemd unit; see docs/configurador.md).",
+        "s7": "Messages",
         "ready": "Ready.",
-        "night": "Night mode",
-        "day": "Day mode",
-        "help": "How to flash: use the cmf-watch3pro-languages or cmf-watch-utils flasher; watch on the charger, hands off (~1 min).",
+        "night": "Night / day mode",
         "repo": "Source code on GitHub ↗",
-        "theme_tip": "Night / day mode",
+        "browse_in": "Choose the official firmware image",
+        "browse_out": "Save patched image",
         "img_ok": "Image OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
         "img_bad": "The image is not valid (see messages).",
         "img_invalid": "Invalid image.",
         "error": "Error.",
         "working": "Working…",
-        "gen_working": "Building patched image…",
-        "ver_working": "Verifying image…",
         "done": "Done: {n:,} B · sha256 {s}…",
         "ver_ok": "Verification OK.",
         "ver_bad": "Verification failed (see messages).",
@@ -228,6 +392,11 @@ TEXTOS = {
         "log_generating": "Building patched image · remove: ",
         "log_verifying": "Verifying AOTA image",
         "log_error": "ERROR: ",
+        "log_cfg_ok": "Setting sent: {ajuste} -> {valor}",
+        "log_dl": "Downloading official image…",
+        "log_flash": "Starting flash on {dev}…",
+        "ble_unavailable": "BLE unavailable: install bleak and pycryptodome (pip install bleak pycryptodome).",
+        "cfg_missing_addr": "Missing watch BLE address.",
     },
     "feat": {
         "es": {
@@ -278,50 +447,71 @@ def lanzar_gui():
     cfg = cargar_cfg()
     feats = cfg["features"]
 
+    try:
+        sys.path.insert(0, str(HERE.parent / "configurador"))
+        import configurador as CFG  # noqa: E402
+    except Exception:  # pragma: no cover
+        CFG = None
+
     TEMAS = {
         "claro": {
             "BG": "#f2f3f5", "CARD": "#ffffff", "INK": "#14161a", "MUTED": "#4b5563",
             "BORDER": "#e3e5e9", "ACCENT": "#e0002a", "ACCENT_DARK": "#b00122",
-            "OK": "#0f9d58",
+            "OK": "#0f9d58", "WARN": "#b45309",
             "HEADER": "#101216", "HEADER_FG": "#ffffff", "HEADER_MUTED": "#9aa1ad",
             "CONSOLE_BG": "#14161a", "CONSOLE_FG": "#d7dae0",
             "ENTRY_BG": "#ffffff", "BTN_BG": "#ffffff", "BTN_ACTIVE": "#e9eaec",
-            "CHIP_BG": "#eef0f3", "CHIP_FG": "#4b5563",
+            "CHIP_BG": "#eef0f3", "CHIP_FG": "#4b5563", "STEP_OFF": "#334155",
         },
         "oscuro": {
             "BG": "#15171c", "CARD": "#1e2128", "INK": "#eef0f4", "MUTED": "#9aa1ad",
             "BORDER": "#2c3039", "ACCENT": "#ff3350", "ACCENT_DARK": "#d91c3b",
-            "OK": "#35c98a",
+            "OK": "#35c98a", "WARN": "#f0b429",
             "HEADER": "#0c0d10", "HEADER_FG": "#ffffff", "HEADER_MUTED": "#8b919c",
             "CONSOLE_BG": "#0e1014", "CONSOLE_FG": "#d7dae0",
             "ENTRY_BG": "#14161b", "BTN_BG": "#272b33", "BTN_ACTIVE": "#333843",
-            "CHIP_BG": "#272b33", "CHIP_FG": "#b3bac5",
+            "CHIP_BG": "#272b33", "CHIP_FG": "#b3bac5", "STEP_OFF": "#2a303c",
         },
     }
 
+    def _prefs_path(nombre):
+        return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "cmf-watch" / nombre
+
+    PREFS = _prefs_path("parcheador-ui.json")
+    HIST = _prefs_path("history.json")
+
     estado = {
-        "lang": "es",
-        "tema": "claro",
+        "lang": "es", "tema": "claro", "vista": "wizard", "paso": 1,
         "in": str(IMAGEN_OFICIAL) if IMAGEN_OFICIAL.is_file() else "",
         "out": str(IMAGEN_OFICIAL.with_name(IMAGEN_OFICIAL.stem + "_parcheada.bin")) if IMAGEN_OFICIAL.is_file() else "",
-        "out_auto": True,
-        "sel": {"mygoals"},
-        "exp": set(),
-        "log": [],
-        "status": None,
-        "busy": False,
+        "out_auto": True, "sel": {"mygoals"}, "exp": set(),
+        "log": [], "status": None, "busy": False,
+        "device": "", "devices": [],
+        "cmp": None, "historial": [],
+        "prog": {"mode": "none", "val": 0, "text": ""},
     }
-    PREFS = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "cmf-watch" / "parcheador-ui.json"
+    datos = {"cfg": cfg, "blob_info": None}
+    widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
+               "count": None, "info": None, "b_gen": None, "b_ver": None,
+               "v_in": None, "v_out": None, "v_dev": None, "vars_feat": {}, "root": None,
+               "pbar": None, "pvar": None, "prog_lbl": None,
+               "cfg_addr": None, "cfg_on": None, "cfg_off": None}
 
     def cargar_prefs():
         try:
             d = json.loads(PREFS.read_text(encoding="utf-8"))
+            if d.get("lang") in ("es", "en"):
+                estado["lang"] = d["lang"]
+            if d.get("tema") in TEMAS:
+                estado["tema"] = d["tema"]
         except Exception:
-            return
-        if d.get("lang") in ("es", "en"):
-            estado["lang"] = d["lang"]
-        if d.get("tema") in TEMAS:
-            estado["tema"] = d["tema"]
+            pass
+        try:
+            h = json.loads(HIST.read_text(encoding="utf-8"))
+            if isinstance(h, list):
+                estado["historial"] = h[-5:]
+        except Exception:
+            pass
 
     def guardar_prefs():
         try:
@@ -331,15 +521,25 @@ def lanzar_gui():
         except Exception:
             pass
 
-    cargar_prefs()
-    datos = {"cfg": cfg, "blob_info": None}
-    widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
-               "count": None, "info": None, "b_gen": None, "b_ver": None,
-               "v_in": None, "v_out": None, "vars_feat": {}, "root": None}
+    def guardar_historial():
+        try:
+            HIST.parent.mkdir(parents=True, exist_ok=True)
+            HIST.write_text(json.dumps(estado["historial"], ensure_ascii=False, indent=1) + "\n",
+                            encoding="utf-8")
+        except Exception:
+            pass
 
+    cargar_prefs()
+    if os.environ.get("CMF_TOOLS_STEP"):
+        try:
+            estado["paso"] = max(1, min(5, int(os.environ["CMF_TOOLS_STEP"])))
+        except ValueError:
+            pass
+    if os.environ.get("CMF_TOOLS_VIEW") in ("wizard", "config"):
+        estado["vista"] = os.environ["CMF_TOOLS_VIEW"]
     root = tk.Tk()
     root.geometry("1000x900")
-    root.minsize(880, 760)
+    root.minsize(900, 780)
     widgets["root"] = root
 
     def t(clave, **kw):
@@ -388,17 +588,71 @@ def lanzar_gui():
             fill = pal(color_clave) if color_clave else pal("MUTED")
             widgets["dot"].itemconfigure(widgets["dot_id"], fill=fill)
 
+    def set_prog(mode="none", val=0, text=""):
+        estado["prog"] = {"mode": mode, "val": val, "text": text}
+        _aplicar_prog()
+
+    def _aplicar_prog():
+        pbar, pvar, lbl = widgets.get("pbar"), widgets.get("pvar"), widgets.get("prog_lbl")
+        if pbar is None or not pbar.winfo_exists():
+            return
+        p = estado["prog"]
+        if p["mode"] == "none":
+            if str(pbar.cget("mode")) == "indeterminate":
+                pbar.stop()
+                pbar.configure(mode="determinate")
+            if pvar is not None:
+                pvar.set(0)
+            if lbl:
+                lbl.configure(text="")
+        elif p["mode"] == "det":
+            if str(pbar.cget("mode")) == "indeterminate":
+                pbar.stop()
+                pbar.configure(mode="determinate")
+            if pvar is not None:
+                pvar.set(p["val"])
+            if lbl:
+                lbl.configure(text=p.get("text") or "")
+        else:
+            if str(pbar.cget("mode")) != "indeterminate":
+                pbar.configure(mode="indeterminate")
+                pbar.start(12)
+            if lbl:
+                lbl.configure(text=p.get("text") or "")
+
+    def _tick_prog():
+        _aplicar_prog()
+        root.after(200, _tick_prog)
+
     def guardar_campos():
+        for clave in ("v_in", "v_out", "v_dev"):
+            var = widgets.get(clave)
+            if var is not None:
+                estado[clave[2:]] = var.get() if clave != "v_dev" else var.get()
         if widgets.get("v_in") is not None:
             estado["in"] = widgets["v_in"].get()
         if widgets.get("v_out") is not None:
             estado["out"] = widgets["v_out"].get()
+        if widgets.get("v_dev") is not None:
+            estado["device"] = widgets["v_dev"].get()
+
+    def hacer_pbar(parent, pady=(8, 0)):
+        px = tk.Frame(parent, bg=pal("CARD"))
+        px.pack(fill="x", pady=pady)
+        pbar = ttk.Progressbar(px, orient="horizontal", length=400, maximum=100,
+                               style="Accent.Horizontal.TProgressbar")
+        pbar.pack(side="left", fill="x", expand=True)
+        widgets["pbar"] = pbar
+        widgets["pvar"] = tk.DoubleVar(value=0)
+        pbar.configure(variable=widgets["pvar"])
+        widgets["prog_lbl"] = tk.Label(px, text="", bg=pal("CARD"), fg=pal("MUTED"), font=("Cantarell", 9))
+        widgets["prog_lbl"].pack(side="left", padx=(8, 0))
 
     # ---------------- acciones -------------------------------------------------
     def revisar_entrada():
         ruta = estado["in"].strip()
         if not ruta:
-            if widgets.get("info"):
+            if widgets.get("info") is not None and widgets["info"].winfo_exists():
                 widgets["info"].configure(text=t("no_image"))
             return
         if datos["blob_info"] and datos["blob_info"].get("path") == ruta:
@@ -411,40 +665,40 @@ def lanzar_gui():
             except Exception as exc:  # noqa: BLE001
                 datos["blob_info"] = None
                 set_estado(t("img_bad"), "ACCENT")
-                if widgets.get("info"):
+                if widgets.get("info") is not None and widgets["info"].winfo_exists():
                     widgets["info"].configure(text=t("img_invalid"))
                 log(t("f_invalid") + str(exc))
                 return
         set_estado(t("img_ok", v=info["version"], b=info["board"], n=info["bytes"],
                      s=info["sha256"][:16]), "OK")
-        if widgets.get("info"):
+        if widgets.get("info") is not None and widgets["info"].winfo_exists():
             widgets["info"].configure(
                 text=f"{info['version']} · build {info['build']} · {info['board']} · "
                      f"{info['bytes']:,} B · sha256 {info['sha256'][:16]}…")
 
     def elegir_entrada():
         p = filedialog.askopenfilename(
-            title=t("s1"),
+            title=t("browse_in"),
             filetypes=[("AOTA image", "*.bin"), ("All", "*")],
-            initialdir=str(IMAGEN_OFICIAL.parent),
+            initialdir=str(Path(estado["in"]).parent if estado["in"] else Path.home()),
         )
         if p:
             estado["in"] = p
-            if widgets.get("v_in"):
+            if widgets.get("v_in") is not None:
                 widgets["v_in"].set(p)
             if estado["out_auto"] or not estado["out"]:
                 estado["out"] = str(Path(p).with_name(Path(p).stem + "_parcheada.bin"))
-                if widgets.get("v_out"):
+                if widgets.get("v_out") is not None:
                     widgets["v_out"].set(estado["out"])
             revisar_entrada()
 
     def elegir_salida():
-        p = filedialog.asksaveasfilename(title=t("s3"), defaultextension=".bin",
+        p = filedialog.asksaveasfilename(title=t("browse_out"), defaultextension=".bin",
                                          filetypes=[("AOTA image", "*.bin")])
         if p:
             estado["out"] = p
             estado["out_auto"] = False
-            if widgets.get("v_out"):
+            if widgets.get("v_out") is not None:
                 widgets["v_out"].set(p)
 
     def actualizar_contador():
@@ -461,21 +715,33 @@ def lanzar_gui():
             actualizar_contador()
         return cb
 
-    def marcar(valor):
-        estado["sel"] = {f["id"] for f in feats} if valor else set()
+    def marcar(ids):
+        estado["sel"] = set(ids)
         for fid, var in widgets.get("vars_feat", {}).items():
             var.set(fid in estado["sel"])
         actualizar_contador()
 
-    def run_bg(work, done, busy_key="working"):
+    def ir_paso(paso):
+        guardar_campos()
+        estado["paso"] = max(1, min(5, paso))
+        construir()
+
+    def ir_vista(vista):
+        guardar_campos()
+        estado["vista"] = vista
+        construir()
+
+    def run_bg(work, done, busy_key="working", indet=True):
         if estado["busy"]:
             return
         estado["busy"] = True
-        if widgets.get("b_gen"):
-            widgets["b_gen"].configure(state="disabled")
-        if widgets.get("b_ver"):
-            widgets["b_ver"].configure(state="disabled")
+        for clave in ("b_gen", "b_ver"):
+            w = widgets.get(clave)
+            if w is not None and w.winfo_exists():
+                w.configure(state="disabled")
         set_estado(t(busy_key), "ACCENT")
+        if indet:
+            set_prog("indet", 0, t(busy_key))
         res = {}
 
         def worker():
@@ -492,10 +758,11 @@ def lanzar_gui():
                 root.after(120, poll)
                 return
             estado["busy"] = False
-            if widgets.get("b_gen"):
-                widgets["b_gen"].configure(state="normal")
-            if widgets.get("b_ver"):
-                widgets["b_ver"].configure(state="normal")
+            set_prog("none")
+            for clave in ("b_gen", "b_ver"):
+                w = widgets.get(clave)
+                if w is not None and w.winfo_exists():
+                    w.configure(state="normal")
             if "err" in res:
                 set_estado(t("error"), "ACCENT")
                 log(t("log_error") + str(res["err"]))
@@ -504,6 +771,71 @@ def lanzar_gui():
                 done(res.get("ok"))
 
         root.after(120, poll)
+
+    def descargar_click():
+        guardar_campos()
+        destino = estado["in"].strip() or str(Path.home() / "Descargas" / _NOMBRES_IMAGEN[0])
+        set_estado(t("dl_working"), "ACCENT")
+        log(t("log_dl"))
+
+        def progreso(leido, total):
+            pct = int(leido * 100 / total) if total else 0
+            estado["prog"] = {"mode": "det", "val": pct,
+                              "text": (f"{leido/1e6:.1f} / {total/1e6:.1f} MB" if total
+                                       else f"{leido/1e6:.1f} MB")}
+
+        def work():
+            info = descargar_imagen(destino, datos["cfg"], progreso=progreso, log=log)
+            info["path"] = destino
+            return info
+
+        def done(info):
+            estado["in"] = destino
+            datos["blob_info"] = info
+            if estado["out_auto"] or not estado["out"]:
+                estado["out"] = str(Path(destino).with_name(Path(destino).stem + "_parcheada.bin"))
+            log(t("dl_done"))
+            construir()
+            set_estado(t("dl_done"), "OK")
+
+        run_bg(work, done, "dl_working", indet=False)
+
+    def escanear_click():
+        set_estado(t("scanning"), "ACCENT")
+        guardar_campos()
+
+        def work():
+            try:
+                import asyncio as _aio
+                from bleak import BleakScanner
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError(t("ble_unavailable")) from exc
+
+            async def scan():
+                found = {}
+
+                def cb(d, a):
+                    n = a.local_name or d.name or ""
+                    if "CMF" in n.upper() or "WATCH" in n.upper():
+                        found[f"{n} ({d.address})"] = d.address
+
+                s = BleakScanner(detection_callback=cb)
+                await s.start()
+                await _aio.sleep(10)
+                await s.stop()
+                return list(found.items())
+
+            return _aio.run(scan())
+
+        def done(rows):
+            estado["devices"] = rows
+            if rows:
+                estado["device"] = rows[0][0]
+            log(f"Dispositivos: {rows}" if rows else t("no_devices"))
+            construir()
+            set_estado(t("scanning") if rows else t("no_devices"), "OK" if rows else "WARN")
+
+        run_bg(work, done, "scanning")
 
     def generar_click():
         guardar_campos()
@@ -518,22 +850,30 @@ def lanzar_gui():
         if not ruta_out:
             ruta_out = str(Path(ruta_in).with_name(Path(ruta_in).stem + "_parcheada.bin"))
             estado["out"] = ruta_out
-            if widgets.get("v_out"):
-                widgets["v_out"].set(ruta_out)
         ids = [f["id"] for f in feats if f["id"] in estado["sel"]]
         if not ids:
             messagebox.showinfo(t("title_window"), t("i_none_marked"))
             return
         log("—" * 60)
         log(t("log_generating") + ", ".join(ids))
-        res_holder = {}
 
         def work():
-            res_holder.update(generar(ruta_in, ruta_out, ids, log=log))
-            return res_holder
+            res = generar(ruta_in, ruta_out, ids, log=log)
+            res["cmp"] = resumen_imagen(ruta_out, datos["cfg"])
+            res["in_bytes"] = Path(ruta_in).stat().st_size
+            return res
 
         def done(res):
+            datos["blob_info"] = None
+            estado["cmp"] = res
+            estado["historial"].append({
+                "ts": datetime.now().isoformat(timespec="seconds"),
+                "in": ruta_in, "out": ruta_out, "sel": ids,
+            })
+            estado["historial"] = estado["historial"][-5:]
+            guardar_historial()
             set_estado(t("done", n=res["bytes"], s=res["sha256"][:16]), "OK")
+            construir()
             messagebox.showinfo(t("title_window"), t("d_title", out=res["out"], sha=res["sha256"]))
 
         run_bg(work, done, "gen_working")
@@ -558,6 +898,52 @@ def lanzar_gui():
 
         run_bg(work, done, "ver_working")
 
+    def flashear_click():
+        guardar_campos()
+        img = estado["out"].strip()
+        if not img or not Path(img).is_file():
+            messagebox.showwarning(t("title_window"), t("flash_no_img"))
+            return
+        dev_sel = estado["device"]
+        if not dev_sel:
+            messagebox.showwarning(t("title_window"), t("flash_no_dev"))
+            return
+        address = dev_sel
+        if "(" in dev_sel and dev_sel.endswith(")"):
+            address = dev_sel[dev_sel.rfind("(") + 1:-1]
+        if not messagebox.askyesno(t("title_window"),
+                                   t("flash_confirm", dev=dev_sel, img=img)):
+            return
+        log(t("log_flash", dev=dev_sel))
+
+        def work():
+            try:
+                import asyncio as _aio
+                sys.path.insert(0, str(HERE.parent / "tools"))
+                import cmf_client
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError(t("ble_unavailable")) from exc
+
+            def progress(pct):
+                estado["prog"] = {"mode": "det", "val": int(pct), "text": t("flash_working")}
+
+            async def go():
+                c = cmf_client.CmfClient(address)
+                await c.connect()
+                try:
+                    await c.authenticate()
+                    await c.flash_firmware(img, progress_cb=progress)
+                finally:
+                    await c.disconnect()
+
+            _aio.run(go())
+
+        def done(_):
+            set_estado(t("flash_ok"), "OK")
+            log(t("flash_ok"))
+
+        run_bg(work, done, "flash_working")
+
     def cambiar_idioma(valor):
         guardar_campos()
         estado["lang"] = "en" if valor.startswith("English") else "es"
@@ -570,12 +956,83 @@ def lanzar_gui():
         guardar_prefs()
         construir()
 
-    # ---------------- construcción de la interfaz --------------------------------
+    def abrir_carpeta():
+        ruta = Path(estado["out"]).parent if estado["out"] else Path.home()
+        try:
+            webbrowser.open(ruta.as_uri())
+        except Exception:
+            pass
+
+    def repetir_ultima():
+        if not estado["historial"]:
+            return
+        h = estado["historial"][-1]
+        estado["in"] = h["in"]
+        estado["out"] = h["out"]
+        estado["out_auto"] = False
+        estado["sel"] = set(h["sel"])
+        estado["paso"] = 4
+        construir()
+
+    # -------- configurador (usa configurador/configurador.py) ---------------
+    def cfg_guardar_horario():
+        if CFG is None:
+            return
+        v_addr = widgets["cfg_addr"].get().strip() if widgets.get("cfg_addr") else ""
+        v_on = widgets["cfg_on"].get().strip() if widgets.get("cfg_on") else ""
+        v_off = widgets["cfg_off"].get().strip() if widgets.get("cfg_off") else ""
+        try:
+            c = CFG.cargar_config()
+            on = CFG.formatea_hora(CFG.parse_hora(v_on))
+            off = CFG.formatea_hora(CFG.parse_hora(v_off))
+            if on == off:
+                raise ValueError("on == off")
+            c.setdefault("schedules", {})["raise-to-wake"] = {"on": on, "off": off}
+            c["ajuste"] = "raise-to-wake"
+            if v_addr:
+                c["address"] = v_addr
+            CFG.guardar_config(c)
+            set_estado(t("cfg_saved"), "OK")
+        except Exception as exc:  # noqa: BLE001
+            set_estado(t("error"), "ACCENT")
+            log(t("log_error") + str(exc))
+
+    def cfg_enviar(valor=None):
+        if CFG is None:
+            log(t("ble_unavailable"))
+            return
+        v_addr = (widgets["cfg_addr"].get().strip() if widgets.get("cfg_addr") else "") or estado["device"]
+        if "(" in v_addr and v_addr.endswith(")"):
+            v_addr = v_addr[v_addr.rfind("(") + 1:-1]
+        if not v_addr:
+            set_estado(t("error"), "ACCENT")
+            log(t("log_error") + t("cfg_missing_addr"))
+            return
+
+        def work():
+            c = CFG.cargar_config()
+            c["address"] = v_addr
+            if valor is None:
+                return CFG.aplicar_programado(c)
+            CFG.enviar_ajuste(v_addr, "raise-to-wake", valor)
+            return valor
+
+        def done(r):
+            set_estado(t("log_cfg_ok", ajuste="raise-to-wake", valor=r), "OK")
+            log(t("log_cfg_ok", ajuste="raise-to-wake", valor=r))
+
+        run_bg(work, done, "working")
+
+    # ---------------- construcción ----------------------------------------------
     def construir():
         for w in root.winfo_children():
             w.destroy()
-        widgets["canvas"] = None
-        widgets["txt"] = None
+        for clave in ("canvas", "txt", "pbar", "pvar", "prog_lbl", "count", "info",
+                      "v_in", "v_out", "v_dev", "dict_cfg"):
+            widgets[clave] = None
+        widgets["vars_feat"] = {}
+        widgets["cfg_addr"] = widgets["cfg_on"] = widgets["cfg_off"] = None
+        widgets["b_gen"] = widgets["b_ver"] = None
 
         BG, CARD, INK, MUTED = pal("BG"), pal("CARD"), pal("INK"), pal("MUTED")
         BORDER, ACCENT, ACCENT_DARK = pal("BORDER"), pal("ACCENT"), pal("ACCENT_DARK")
@@ -594,9 +1051,7 @@ def lanzar_gui():
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=CARD, foreground=INK, font=(FONT, 10))
         style.configure("TCheckbutton", background=CARD, foreground=INK, font=(FONT, 10))
-        style.map("TCheckbutton",
-                  background=[("active", CARD)],
-                  foreground=[("disabled", MUTED)])
+        style.map("TCheckbutton", background=[("active", CARD)], foreground=[("disabled", MUTED)])
         style.configure("TEntry", fieldbackground=ENTRY_BG, foreground=INK, insertcolor=INK,
                         bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER,
                         padding=6, font=(FONT, 10))
@@ -611,23 +1066,27 @@ def lanzar_gui():
                   selectbackground=[("readonly", HEADER)],
                   selectforeground=[("readonly", HEADER_FG)],
                   background=[("active", "#22252c"), ("pressed", "#22252c")])
+        style.configure("Body.TCombobox", fieldbackground=ENTRY_BG, background=BTN_BG,
+                        foreground=INK, arrowcolor=INK, bordercolor=BORDER,
+                        lightcolor=BORDER, darkcolor=BORDER, padding=4, font=(FONT, 10))
+        style.configure("Accent.Horizontal.TProgressbar", background=ACCENT, troughcolor=BORDER,
+                        bordercolor=BORDER, lightcolor=ACCENT, darkcolor=ACCENT)
         root.option_add("*TCombobox*Listbox.background", HEADER)
         root.option_add("*TCombobox*Listbox.foreground", HEADER_FG)
         root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
         root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
 
-        def flat_button(parent, text, command, primary=False, small=False):
+        def flat_button(parent, text, command, primary=False, small=False, danger=False):
             padx_, pady_ = (10, 4) if small else (16, 9)
             f = (FONT, 9, "bold") if small else (FONT, 10, "bold")
             b = tk.Button(parent, text=text, command=command, font=f, relief="flat", bd=0,
                           padx=padx_, pady=pady_, cursor="hand2",
-                          bg=ACCENT if primary else BTN_BG,
+                          bg=ACCENT if primary else (pal("WARN") if danger else BTN_BG),
                           fg="#ffffff" if primary else INK,
                           activebackground=ACCENT_DARK if primary else BTN_ACTIVE,
                           activeforeground="#ffffff" if primary else INK,
-                          disabledforeground=MUTED,
-                          highlightthickness=0)
-            if not primary:
+                          disabledforeground=MUTED, highlightthickness=0)
+            if not primary and not danger:
                 b.configure(highlightthickness=1, highlightbackground=BORDER)
             return b
 
@@ -636,8 +1095,9 @@ def lanzar_gui():
             wrap.pack(fill="both" if expand else "x", expand=expand, pady=(0, 12))
             head = tk.Frame(wrap, bg=CARD)
             head.pack(fill="x", padx=16, pady=(12, 8))
-            tk.Label(head, text=str(num), bg=ACCENT, fg="#ffffff",
-                     font=(FONT, 9, "bold"), width=2, pady=1).pack(side="left", padx=(0, 10))
+            if num is not None:
+                tk.Label(head, text=str(num), bg=ACCENT, fg="#ffffff",
+                         font=(FONT, 9, "bold"), width=2, pady=1).pack(side="left", padx=(0, 10))
             tk.Label(head, text=title, bg=CARD, fg=INK, font=(FONT, 12, "bold")).pack(side="left")
             if hint:
                 tk.Label(head, text=hint, bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(10, 0))
@@ -649,7 +1109,7 @@ def lanzar_gui():
         header = tk.Frame(root, bg=HEADER)
         header.pack(fill="x")
         hinner = tk.Frame(header, bg=HEADER)
-        hinner.pack(fill="x", padx=22, pady=14)
+        hinner.pack(fill="x", padx=22, pady=12)
         logo = tk.Canvas(hinner, width=42, height=42, bg=HEADER, highlightthickness=0)
         logo.pack(side="left", padx=(0, 12))
         logo.create_rectangle(3, 3, 39, 39, fill=ACCENT, outline="")
@@ -659,10 +1119,16 @@ def lanzar_gui():
         tk.Label(htext, text=t("title_window"), bg=HEADER, fg=HEADER_FG,
                  font=(FONT, 18, "bold")).pack(anchor="w")
         tk.Label(htext, text=t("sub"), bg=HEADER, fg=HEADER_MUTED, font=(FONT, 9),
-                 wraplength=560, justify="left").pack(anchor="w")
+                 wraplength=440, justify="left").pack(anchor="w")
 
         hctl = tk.Frame(hinner, bg=HEADER)
         hctl.pack(side="right")
+        for clave in ("wizard", "config"):
+            tk.Button(hctl, text=t(clave), command=lambda v=clave: ir_vista(v),
+                      font=(FONT, 9, "bold"), relief="flat", bd=0, padx=10, pady=6, cursor="hand2",
+                      bg=ACCENT if estado["vista"] == clave else "#22252c", fg="#ffffff",
+                      activebackground=ACCENT_DARK, activeforeground="#ffffff",
+                      highlightthickness=0).pack(side="left", padx=(0, 6))
         ids = ["Español", "English"]
         v_lang = tk.StringVar(value=ids[0] if estado["lang"] == "es" else ids[1])
         lang_cb = ttk.Combobox(hctl, textvariable=v_lang, values=ids, state="readonly",
@@ -672,14 +1138,12 @@ def lanzar_gui():
         tema_btn = tk.Canvas(hctl, width=36, height=30, bg="#22252c", highlightthickness=0,
                              cursor="hand2")
         if estado["tema"] == "oscuro":
-            # sol: círculo + rayos
             tema_btn.create_oval(12, 9, 24, 21, fill="#ffd166", outline="")
             for (x1, y1, x2, y2) in ((18, 3, 18, 7), (18, 23, 18, 27), (8, 15, 12, 15),
                                      (24, 15, 28, 15), (11, 8, 13, 10), (23, 20, 25, 22),
                                      (23, 10, 25, 8), (11, 22, 13, 20)):
                 tema_btn.create_line(x1, y1, x2, y2, fill="#ffd166", width=2)
         else:
-            # luna: círculo recortado
             tema_btn.create_oval(9, 6, 25, 22, fill="#ffffff", outline="")
             tema_btn.create_oval(14, 4, 30, 20, fill="#22252c", outline="")
         tema_btn.bind("<Button-1>", lambda e: cambiar_tema())
@@ -689,7 +1153,7 @@ def lanzar_gui():
             tl = tk.Toplevel(root)
             tl.wm_overrideredirect(True)
             tl.wm_geometry(f"+{ev.x_root + 10}+{ev.y_root + 12}")
-            tk.Label(tl, text=t("theme_tip"), bg="#22252c", fg="#ffffff", font=(FONT, 8),
+            tk.Label(tl, text=t("night"), bg="#22252c", fg="#ffffff", font=(FONT, 8),
                      padx=6, pady=2).pack()
             tema_btn._tip = tl
 
@@ -703,110 +1167,228 @@ def lanzar_gui():
         tema_btn.bind("<Leave>", _untip)
 
         outer = tk.Frame(root, bg=BG)
-        outer.pack(fill="both", expand=True, padx=22, pady=14)
+        outer.pack(fill="both", expand=True, padx=22, pady=12)
 
-        # ---- 1. imagen -------------------------------------------------------------
-        b1 = card(outer, 1, t("s1"), t("h1"))
-        row = tk.Frame(b1, bg=CARD)
-        row.pack(fill="x")
-        v_in = tk.StringVar(value=estado["in"])
-        widgets["v_in"] = v_in
-        ttk.Entry(row, textvariable=v_in, font=(FONT, 10)).pack(side="left", fill="x", expand=True)
-        flat_button(row, t("browse"), elegir_entrada).pack(side="left", padx=(8, 0))
-        info_lbl = tk.Label(b1, text=t("no_image"), bg=CARD, fg=MUTED, font=(FONT, 9))
-        info_lbl.pack(anchor="w", pady=(8, 0))
-        widgets["info"] = info_lbl
+        # ---- vista configurador ------------------------------------------------
+        if estado["vista"] == "config":
+            b6 = card(outer, None, t("s6"), t("h6"))
+            ccfg = CFG.cargar_config() if CFG is not None else {}
+            prog = (ccfg.get("schedules") or {}).get("raise-to-wake", {})
+            form = tk.Frame(b6, bg=CARD)
+            form.pack(fill="x")
+            tk.Label(form, text=t("cfg_addr"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=0, column=0, sticky="w", pady=4)
+            v_addr = tk.StringVar(value=ccfg.get("address") or estado["device"])
+            ttk.Entry(form, textvariable=v_addr, width=34, font=(FONT, 10)).grid(row=0, column=1, sticky="w", padx=6)
+            tk.Label(form, text=t("cfg_on"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
+            v_on = tk.StringVar(value=prog.get("on", "07:00"))
+            ttk.Entry(form, textvariable=v_on, width=8, font=(FONT, 10)).grid(row=1, column=1, sticky="w", padx=6)
+            tk.Label(form, text=t("cfg_off"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=2, column=0, sticky="w", pady=4)
+            v_off = tk.StringVar(value=prog.get("off", "23:00"))
+            ttk.Entry(form, textvariable=v_off, width=8, font=(FONT, 10)).grid(row=2, column=1, sticky="w", padx=6)
+            widgets["cfg_addr"], widgets["cfg_on"], widgets["cfg_off"] = v_addr, v_on, v_off
+            bf = tk.Frame(b6, bg=CARD)
+            bf.pack(anchor="w", pady=(12, 6))
+            flat_button(bf, t("cfg_save"), cfg_guardar_horario, primary=True).pack(side="left")
+            flat_button(bf, t("cfg_apply"), lambda: cfg_enviar(None)).pack(side="left", padx=(8, 0))
+            flat_button(bf, t("cfg_on_now"), lambda: cfg_enviar("on")).pack(side="left", padx=(8, 0))
+            flat_button(bf, t("cfg_off_now"), lambda: cfg_enviar("off")).pack(side="left", padx=(8, 0))
+            tk.Label(b6, text=t("cfg_daemon"), bg=CARD, fg=MUTED, font=(FONT, 9),
+                     justify="left").pack(anchor="w", pady=(8, 0))
+            if CFG is None:
+                tk.Label(b6, text=t("ble_unavailable"), bg=CARD, fg=pal("WARN"),
+                         font=(FONT, 9)).pack(anchor="w", pady=(6, 0))
 
-        # ---- 2. funciones ------------------------------------------------------------
-        b2 = card(outer, 2, t("s2"), t("h2"), expand=True)
-        tb = tk.Frame(b2, bg=CARD)
-        tb.pack(fill="x", pady=(0, 6))
-        flat_button(tb, t("mark_all"), lambda: marcar(True), small=True).pack(side="left")
-        flat_button(tb, t("unmark_all"), lambda: marcar(False), small=True).pack(side="left", padx=(6, 0))
-        count_lbl = tk.Label(tb, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
-        count_lbl.pack(side="right")
-        widgets["count"] = count_lbl
+        else:
+            # ---- pasos del asistente --------------------------------------------
+            pasos_txt = [t("step1"), t("step2"), t("step3"), t("step4"), t("step5")]
+            nav = tk.Frame(outer, bg=BG)
+            nav.pack(fill="x", pady=(0, 10))
+            for i, txt in enumerate(pasos_txt, start=1):
+                actual = estado["paso"] == i
+                fg = "#ffffff" if actual else ("#e2e8f0" if i < estado["paso"] else "#b6c2d4")
+                tk.Label(nav, text=txt, bg=ACCENT if actual else pal("STEP_OFF"), fg=fg,
+                         font=(FONT, 9, "bold"), padx=10, pady=4).pack(side="left", padx=(0, 6))
 
-        list_wrap = tk.Frame(b2, bg=CARD)
-        list_wrap.pack(fill="both", expand=True)
-        canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=220)
-        widgets["canvas"] = canvas
-        sbar = ttk.Scrollbar(list_wrap, orient="vertical", command=canvas.yview)
-        inner = tk.Frame(canvas, bg=CARD)
-        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        win = canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.bind("<Configure>", lambda e: canvas.itemconfig(win, width=e.width))
-        canvas.configure(yscrollcommand=sbar.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        sbar.pack(side="right", fill="y")
+            paso = estado["paso"]
 
-        vars_feat = {}
-        for feat in feats:
-            fid = feat["id"]
-            titulo = TEXTOS["feat"][estado["lang"]].get(fid) or feat.get("title", fid)
-            desc = (FEAT_DESC_EN.get(fid, feat.get("description", ""))
-                    if estado["lang"] == "en" else feat.get("description", ""))
-            var = tk.BooleanVar(value=(fid in estado["sel"]))
-            vars_feat[fid] = var
+            if paso == 1:
+                b1 = card(outer, 1, t("s1"), t("h1"))
+                row = tk.Frame(b1, bg=CARD)
+                row.pack(fill="x")
+                v_in = tk.StringVar(value=estado["in"])
+                widgets["v_in"] = v_in
+                ttk.Entry(row, textvariable=v_in, font=(FONT, 10)).pack(side="left", fill="x", expand=True)
+                flat_button(row, t("browse"), elegir_entrada).pack(side="left", padx=(8, 0))
+                row2 = tk.Frame(b1, bg=CARD)
+                row2.pack(fill="x", pady=(8, 0))
+                flat_button(row2, t("dl"), descargar_click, primary=True).pack(side="left")
+                info_lbl = tk.Label(b1, text=t("no_image"), bg=CARD, fg=MUTED, font=(FONT, 9))
+                info_lbl.pack(anchor="w", pady=(8, 0))
+                widgets["info"] = info_lbl
+                hacer_pbar(b1, pady=(8, 0))
 
-            fila = tk.Frame(inner, bg=CARD)
-            fila.pack(fill="x", pady=2)
-            top = tk.Frame(fila, bg=CARD)
-            top.pack(fill="x")
-            ttk.Checkbutton(top, variable=var, command=alternar_var(var, fid)).pack(side="left", anchor="n")
-            tk.Label(top, text=titulo, bg=CARD, fg=INK, font=(FONT, 10, "bold")).pack(side="left", anchor="w")
-            toggle = tk.Label(top, text="▸ " + t("details"), bg=CARD, fg=ACCENT,
-                              font=(FONT, 9, "bold"), cursor="hand2")
-            toggle.pack(side="right", padx=(0, 4))
-
-            detalle = tk.Frame(fila, bg=CARD)
-            tk.Label(detalle, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9),
-                     wraplength=780, justify="left").pack(anchor="w", padx=(26, 0), pady=(2, 0))
-            tk.Label(detalle, text="id: " + fid, bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
-                     font=("Monospace", 8), padx=6, pady=1).pack(anchor="w", padx=(26, 0), pady=(4, 2))
-
-            def alternar_detalle(det=detalle, tg=toggle, _fid=fid):
-                if det.winfo_manager():
-                    det.pack_forget()
-                    estado["exp"].discard(_fid)
-                    tg.configure(text="▸ " + t("details"))
+            elif paso == 2:
+                b2 = card(outer, 2, t("s2"), t("h2"))
+                row = tk.Frame(b2, bg=CARD)
+                row.pack(fill="x")
+                flat_button(row, t("scan"), escanear_click, primary=True).pack(side="left")
+                v_dev = tk.StringVar(value=estado["device"])
+                widgets["v_dev"] = v_dev
+                ttk.Combobox(row, textvariable=v_dev, values=[x[0] for x in estado["devices"]],
+                             font=(FONT, 10), style="Body.TCombobox", width=42).pack(side="left", padx=(8, 0))
+                if estado["devices"]:
+                    for nombre, addr in estado["devices"]:
+                        tk.Label(b2, text=f"· {nombre}  —  {addr}", bg=CARD, fg=INK,
+                                 font=(FONT, 9)).pack(anchor="w", pady=1)
                 else:
-                    det.pack(fill="x")
-                    estado["exp"].add(_fid)
-                    tg.configure(text="▾ " + t("hide"))
-                canvas.update_idletasks()
-                canvas.configure(scrollregion=canvas.bbox("all"))
+                    tk.Label(b2, text=t("no_device"), bg=CARD, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(8, 0))
+                hacer_pbar(b2, pady=(10, 0))
 
-            toggle.bind("<Button-1>", lambda e, f=alternar_detalle: f())
-            if fid in estado["exp"]:
-                detalle.pack(fill="x")
-                toggle.configure(text="▾ " + t("hide"))
+            elif paso == 3:
+                b3 = card(outer, 3, t("s3"), t("h3"), expand=True)
+                tb = tk.Frame(b3, bg=CARD)
+                tb.pack(fill="x", pady=(0, 6))
+                alerts = [f["id"] for f in feats if f["id"] not in ("sin_ai_apps", "sin_metas_actividad")]
+                flat_button(tb, t("preset_alerts"), lambda: marcar(alerts), small=True).pack(side="left")
+                flat_button(tb, t("preset_all"), lambda: marcar([f["id"] for f in feats]),
+                            small=True).pack(side="left", padx=(6, 0))
+                flat_button(tb, t("preset_none"), lambda: marcar([]), small=True).pack(side="left", padx=(6, 0))
+                flat_button(tb, t("mark_all"), lambda: marcar([f["id"] for f in feats]),
+                            small=True).pack(side="left", padx=(6, 0))
+                count_lbl = tk.Label(tb, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
+                count_lbl.pack(side="right")
+                widgets["count"] = count_lbl
 
-        widgets["vars_feat"] = vars_feat
+                list_wrap = tk.Frame(b3, bg=CARD)
+                list_wrap.pack(fill="both", expand=True)
+                canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=250)
+                widgets["canvas"] = canvas
+                sbar = ttk.Scrollbar(list_wrap, orient="vertical", command=canvas.yview)
+                inner = tk.Frame(canvas, bg=CARD)
+                inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+                win = canvas.create_window((0, 0), window=inner, anchor="nw")
+                canvas.bind("<Configure>", lambda e: canvas.itemconfig(win, width=e.width))
+                canvas.configure(yscrollcommand=sbar.set)
+                canvas.pack(side="left", fill="both", expand=True)
+                sbar.pack(side="right", fill="y")
 
-        # ---- 3. salida ------------------------------------------------------------------
-        b3 = card(outer, 3, t("s3"))
-        row3 = tk.Frame(b3, bg=CARD)
-        row3.pack(fill="x")
-        v_out = tk.StringVar(value=estado["out"])
-        widgets["v_out"] = v_out
-        e_out = ttk.Entry(row3, textvariable=v_out, font=(FONT, 10))
-        e_out.pack(side="left", fill="x", expand=True)
-        e_out.bind("<Key>", lambda e: estado.update(out_auto=False))
-        flat_button(row3, t("browse"), elegir_salida).pack(side="left", padx=(8, 0))
+                vars_feat = {}
+                for feat in feats:
+                    fid = feat["id"]
+                    titulo = TEXTOS["feat"][estado["lang"]].get(fid) or feat.get("title", fid)
+                    desc = (FEAT_DESC_EN.get(fid, feat.get("description", ""))
+                            if estado["lang"] == "en" else feat.get("description", ""))
+                    var = tk.BooleanVar(value=(fid in estado["sel"]))
+                    vars_feat[fid] = var
 
-        # ---- acciones ---------------------------------------------------------------------
-        fb = tk.Frame(outer, bg=BG)
-        fb.pack(fill="x", pady=(0, 8))
-        b_gen = flat_button(fb, t("gen"), generar_click, primary=True)
-        b_gen.pack(side="left")
-        b_ver = flat_button(fb, t("verify"), verificar_click)
-        b_ver.pack(side="left", padx=(10, 0))
-        widgets["b_gen"], widgets["b_ver"] = b_gen, b_ver
+                    fila = tk.Frame(inner, bg=CARD)
+                    fila.pack(fill="x", pady=2)
+                    top = tk.Frame(fila, bg=CARD)
+                    top.pack(fill="x")
+                    ttk.Checkbutton(top, variable=var, command=alternar_var(var, fid)).pack(side="left", anchor="n")
+                    tk.Label(top, text=titulo, bg=CARD, fg=INK, font=(FONT, 10, "bold")).pack(side="left", anchor="w")
+                    toggle = tk.Label(top, text="▸ " + t("details"), bg=CARD, fg=ACCENT,
+                                      font=(FONT, 9, "bold"), cursor="hand2")
+                    toggle.pack(side="right", padx=(0, 4))
 
-        # ---- estado ------------------------------------------------------------------------
+                    detalle = tk.Frame(fila, bg=CARD)
+                    tk.Label(detalle, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9),
+                             wraplength=780, justify="left").pack(anchor="w", padx=(26, 0), pady=(2, 0))
+                    tk.Label(detalle, text="id: " + fid, bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                             font=("Monospace", 8), padx=6, pady=1).pack(anchor="w", padx=(26, 0), pady=(4, 2))
+
+                    def alternar_detalle(det=detalle, tg=toggle, _fid=fid):
+                        if det.winfo_manager():
+                            det.pack_forget()
+                            estado["exp"].discard(_fid)
+                            tg.configure(text="▸ " + t("details"))
+                        else:
+                            det.pack(fill="x")
+                            estado["exp"].add(_fid)
+                            tg.configure(text="▾ " + t("hide"))
+                        canvas.update_idletasks()
+                        canvas.configure(scrollregion=canvas.bbox("all"))
+
+                    toggle.bind("<Button-1>", lambda e, f=alternar_detalle: f())
+                    if fid in estado["exp"]:
+                        detalle.pack(fill="x")
+                        toggle.configure(text="▾ " + t("hide"))
+                widgets["vars_feat"] = vars_feat
+
+            elif paso == 4:
+                b4 = card(outer, 4, t("s4"), t("h4"), expand=True)
+                row = tk.Frame(b4, bg=CARD)
+                row.pack(fill="x")
+                tk.Label(row, text=t("out"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
+                v_out = tk.StringVar(value=estado["out"])
+                widgets["v_out"] = v_out
+                e_out = ttk.Entry(row, textvariable=v_out, font=(FONT, 10))
+                e_out.pack(side="left", fill="x", expand=True, padx=(8, 0))
+                e_out.bind("<Key>", lambda e: estado.update(out_auto=False))
+                flat_button(row, t("browse"), elegir_salida).pack(side="left", padx=(8, 0))
+
+                fb = tk.Frame(b4, bg=CARD)
+                fb.pack(fill="x", pady=(12, 0))
+                b_gen = flat_button(fb, t("gen"), generar_click, primary=True)
+                b_gen.pack(side="left")
+                b_ver = flat_button(fb, t("verify"), verificar_click)
+                b_ver.pack(side="left", padx=(10, 0))
+                flat_button(fb, t("open_folder"), abrir_carpeta).pack(side="left", padx=(10, 0))
+                if estado["historial"]:
+                    flat_button(fb, t("repeat_last"), repetir_ultima).pack(side="left", padx=(10, 0))
+                widgets["b_gen"], widgets["b_ver"] = b_gen, b_ver
+
+                hacer_pbar(b4, pady=(10, 0))
+
+                if estado["historial"]:
+                    h = estado["historial"][-1]
+                    tk.Label(b4, text=t("history_last", ids=", ".join(h.get("sel", [])), out=h.get("out", "")),
+                             bg=CARD, fg=MUTED, font=(FONT, 8), wraplength=820,
+                             justify="left").pack(anchor="w", pady=(8, 0))
+                else:
+                    tk.Label(b4, text=t("history_none"), bg=CARD, fg=MUTED, font=(FONT, 8)).pack(anchor="w", pady=(8, 0))
+
+                if estado["cmp"]:
+                    c = estado["cmp"]
+                    box = tk.Frame(b4, bg=CARD)
+                    box.pack(fill="x", pady=(10, 0))
+                    tk.Label(box, text=t("cmp_title"), bg=CARD, fg=INK, font=(FONT, 10, "bold")).pack(anchor="w")
+                    tk.Label(box, text=t("cmp_size", a=min(c.get("in_bytes", c["bytes"]), c["bytes"]),
+                                         b=c["bytes"], sha=c["sha256"][:16]),
+                             bg=CARD, fg=MUTED, font=(FONT, 9)).pack(anchor="w")
+                    for fid, est, n, total in c["cmp"]["features"]:
+                        if est != "activa":
+                            tk.Label(box, text=t("cmp_line", fid=fid, estado=est, n=n, total=total),
+                                     bg=CARD, fg=INK, font=(FONT, 9)).pack(anchor="w")
+
+            elif paso == 5:
+                b5 = card(outer, 5, t("s5"), t("h5"))
+                tk.Label(b5, text=t("flash_warn"), bg=CARD, fg=pal("WARN"), font=(FONT, 9),
+                         wraplength=820, justify="left").pack(anchor="w", pady=(0, 8))
+                row = tk.Frame(b5, bg=CARD)
+                row.pack(fill="x")
+                tk.Label(row, text=t("device"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
+                v_dev = tk.StringVar(value=estado["device"])
+                widgets["v_dev"] = v_dev
+                ttk.Combobox(row, textvariable=v_dev, values=[x[0] for x in estado["devices"]],
+                             font=(FONT, 10), style="Body.TCombobox", width=42).pack(side="left", padx=(8, 0))
+                flat_button(row, t("scan"), escanear_click).pack(side="left", padx=(8, 0))
+                fb = tk.Frame(b5, bg=CARD)
+                fb.pack(fill="x", pady=(12, 0))
+                flat_button(fb, t("flash_btn"), flashear_click, primary=True).pack(side="left")
+                hacer_pbar(b5, pady=(10, 0))
+
+            # ---- navegación entre pasos ---------------------------------------
+            navb = tk.Frame(outer, bg=BG)
+            navb.pack(fill="x", pady=(0, 10))
+            if estado["paso"] > 1:
+                flat_button(navb, t("back"), lambda: ir_paso(estado["paso"] - 1)).pack(side="left")
+            if estado["paso"] < 5:
+                flat_button(navb, t("next"), lambda: ir_paso(estado["paso"] + 1), primary=True).pack(side="right")
+
+        # ---- estado + mensajes + pie (común) -------------------------------------
         sb = tk.Frame(outer, bg=BG)
-        sb.pack(fill="x", pady=(0, 8))
+        sb.pack(fill="x", pady=(0, 6))
         dot = tk.Canvas(sb, width=12, height=12, bg=BG, highlightthickness=0)
         dot.pack(side="left", padx=(2, 6))
         dot_id = dot.create_oval(1, 1, 11, 11, fill=MUTED, outline="")
@@ -814,11 +1396,10 @@ def lanzar_gui():
         estado_lbl.pack(side="left")
         widgets["dot"], widgets["dot_id"], widgets["estado"] = dot, dot_id, estado_lbl
 
-        # ---- 4. mensajes ---------------------------------------------------------------------
-        b4 = card(outer, 4, t("s4"), expand=True)
-        log_frame = tk.Frame(b4, bg=CARD)
+        b7 = card(outer, None, t("s7"), expand=True)
+        log_frame = tk.Frame(b7, bg=CARD)
         log_frame.pack(fill="both", expand=True)
-        txt = tk.Text(log_frame, height=6, wrap="word", state="disabled",
+        txt = tk.Text(log_frame, height=5, wrap="word", state="disabled",
                       font=("Monospace", 9), relief="flat", bd=0, highlightthickness=0,
                       background=pal("CONSOLE_BG"),
                       foreground=pal("CONSOLE_FG"), insertbackground=pal("CONSOLE_FG"),
@@ -836,19 +1417,20 @@ def lanzar_gui():
 
         pie = tk.Frame(outer, bg=BG)
         pie.pack(fill="x", pady=(2, 0))
-        tk.Label(pie, text=t("help"), bg=BG, fg=MUTED, font=(FONT, 8)).pack(anchor="w")
         repo_lbl = tk.Label(pie, text=t("repo"), bg=BG, fg=ACCENT, font=(FONT, 9, "underline"),
                             cursor="hand2")
-        repo_lbl.pack(anchor="w", pady=(4, 0))
+        repo_lbl.pack(anchor="w")
         repo_lbl.bind("<Button-1>", lambda e: webbrowser.open(REPO_URL))
 
         actualizar_contador()
         if estado["status"]:
             set_estado(*estado["status"])
-        if estado["in"]:
+        if widgets.get("v_in") is not None and estado["in"]:
             root.after(80, revisar_entrada)
+        _aplicar_prog()
 
     construir()
+    root.after(200, _tick_prog)
     root.mainloop()
 
 

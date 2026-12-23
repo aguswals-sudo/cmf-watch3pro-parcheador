@@ -104,8 +104,13 @@ idempotente: si la imagen ya está en el estado pedido, la copia tal cual.
 python3 parcheador/gui.py
 ```
 
-Ventana Tkinter: elige la imagen de entrada, marca las funciones a quitar, pulsa
-**Generar** y luego **Verificar**. No usa BLE ni toca el reloj.
+Ventana Tkinter: asistente en 5 pasos (descargar o elegir la imagen oficial,
+elegir el reloj por BLE, marcar funciones con presets y detalles desplegables,
+generar con historial y comparación, y opcionalmente flashear). La cabecera
+tiene Español/English, modo nocturno/diurno (se recuerda) y enlace al repo. La
+vista **Configurador** programa Raise to wake por BLE. Flashear/escanear
+requieren `bleak` + `pycryptodome`; el núcleo del parcheador sigue siendo solo
+stdlib.
 
 ## Cómo funciona
 

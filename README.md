@@ -103,9 +103,12 @@ the image is already in the requested state it is copied verbatim.
 python3 parcheador/gui.py
 ```
 
-Tkinter window: pick the input image, tick the features to remove, press
-**Generar** (Generate) and then **Verificar** (Verify). It never uses BLE and
-never touches the watch.
+Tkinter window: a 5-step wizard (download or pick the official image, pick the
+watch over BLE, tick features — with presets and collapsible details — build
+with history/comparison, and optionally flash the watch). Header has Spanish /
+English, night/day mode (remembered) and a link to the repo. The
+**Configurator** view schedules Raise to wake over BLE. Flashing/scanning need
+`bleak` + `pycryptodome`; the patcher core stays stdlib only.
 
 ## How it works
 
