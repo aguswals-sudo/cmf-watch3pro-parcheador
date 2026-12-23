@@ -70,6 +70,15 @@ Luego `systemctl --user enable --now cmf-configurador.service`.
   que el horario desde un PC solo es fiable con el reloj despierto (aplica el
   ajuste sin acuse, pero primero tiene que aceptar la sesión).
 
+## Decisión de vía de programación
+
+La vía práctica que se entrega es **daemon en un PC con Bluetooth** (unidad
+systemd), porque no requiere desarrollar app Android y funciona aunque el móvil
+no esté cerca. Sus límites: el PC debe estar despierto, el reloj despierto y sin
+otro cliente BLE conectado, y el móvil sin Bluetooth a esa hora. Una app Android
+propia (o un parche del firmware) sería la alternativa "siempre con el móvil",
+pero queda fuera de este repo.
+
 ## Tests
 
 ```bash

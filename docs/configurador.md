@@ -69,6 +69,14 @@ Then `systemctl --user enable --now cmf-configurador.service`.
   scheduled run from a PC is only reliable with the watch awake (it applies
   the setting without an echo, but it must accept the session first).
 
+## Scheduling path decision
+
+The shipped path is a **daemon on a Bluetooth-capable PC** (systemd user unit):
+no Android app to build, and it works when the phone is away. Limits: the PC
+must be awake, the watch awake and free of other BLE sessions, and the phone's
+Bluetooth off at that hour. A custom Android app (or a firmware patch) would be
+the "always with the phone" alternative, out of scope for this repo.
+
 ## Tests
 
 ```bash
