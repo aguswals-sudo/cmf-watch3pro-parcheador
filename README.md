@@ -184,6 +184,7 @@ safe settings over BLE without reflashing:
 | `spo2-monitoring` | `on` / `off` | `0x009b/0x0001` (type 2) | yes |
 | `stress-monitoring` | `on` / `off` | `0x009b/0x0001` (type 4) | yes |
 | `dnd` | `on` / `off` | `0x0099/0x0001` | yes |
+| `heart-alerts` | `on` / `off` + `low/high/active_high/spo2` (`--param k=v`) | `0xffff/0x9059` | — |
 | `standing-reminder` | `on` / `off` (60 min) | `0x0060/0x0001` | yes |
 | `hydration-reminder` | `on` / `off` (60 min) | `0x0061/0x0001` | yes |
 | `time-format` | `24h` / `12h` | `0x005f/0x0001` | — |
@@ -199,6 +200,8 @@ python3 configurador/configurador.py schedule set --ajuste raise-to-wake --on 07
 python3 configurador/configurador.py daemon
 # generate/install a user systemd unit for the daemon
 python3 configurador/configurador.py systemd-unit --write
+# alarms (40-byte records): overwrite the watch alarm list
+python3 configurador/configurador.py alarms set --alarm 07:30 --alarm 23:00
 ```
 
 Schedules live in `~/.config/cmf-watch/config.json`. A systemd user unit example

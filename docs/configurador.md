@@ -98,3 +98,8 @@ Schedules accept several settings at once (the daemon applies each transition);
 Extra settings: `standing-reminder` and `hydration-reminder` (on/off, fixed 60 min),
 `systemd-unit --write` to create the user unit, and `notify-send` desktop notifications
 every time the daemon applies a transition.
+
+Also: `heart-alerts on --param low=50 --param high=120 --param active_high=150 --param spo2=90`
+(thresholds stored in `params`), and `alarms set --alarm 07:30 [--repeat 127]`
+to write the watch alarm list (40-byte records, same format as Gadgetbridge;
+this replaces all alarms).

@@ -185,6 +185,7 @@ ajustes seguros por BLE sin reflashear:
 | `spo2-monitoring` | `on` / `off` | `0x009b/0x0001` (tipo 2) | sí |
 | `stress-monitoring` | `on` / `off` | `0x009b/0x0001` (tipo 4) | sí |
 | `dnd` | `on` / `off` | `0x0099/0x0001` | sí |
+| `heart-alerts` | `on` / `off` + `low/high/active_high/spo2` (`--param k=v`) | `0xffff/0x9059` | — |
 | `standing-reminder` | `on` / `off` (60 min) | `0x0060/0x0001` | sí |
 | `hydration-reminder` | `on` / `off` (60 min) | `0x0061/0x0001` | sí |
 | `time-format` | `24h` / `12h` | `0x005f/0x0001` | — |
@@ -200,6 +201,8 @@ python3 configurador/configurador.py schedule set --ajuste raise-to-wake --on 07
 python3 configurador/configurador.py daemon
 # genera/instala una unidad systemd de usuario para el daemon
 python3 configurador/configurador.py systemd-unit --write
+# alarmas (registros de 40 bytes): sobrescribe la lista de alarmas del reloj
+python3 configurador/configurador.py alarms set --alarm 07:30 --alarm 23:00
 ```
 
 Los horarios viven en `~/.config/cmf-watch/config.json`. Hay ejemplo de unidad

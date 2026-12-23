@@ -1272,7 +1272,7 @@ def lanzar_gui():
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
 
-    def cfg_enviar(ajuste, valor=None):
+    def cfg_enviar(ajuste, valor=None, params=None):
         if CFG is None:
             log(t("ble_unavailable"))
             return
@@ -1290,7 +1290,10 @@ def lanzar_gui():
             c["address"] = v_addr
             if valor is None:
                 return CFG.aplicar_programado(c, ajuste=ajuste)
-            CFG.enviar_ajuste(v_addr, ajuste, valor)
+            if params:
+                c.setdefault("params", {})[ajuste] = params
+                CFG.guardar_config(c)
+            CFG.enviar_ajuste(v_addr, ajuste, valor, params=params)
             return valor
 
         def done(r):
@@ -1529,7 +1532,29 @@ def lanzar_gui():
                                  font=(FONT, 10), style="Body.TCombobox", width=16).grid(row=1, column=1, sticky="w", padx=6)
                 else:
                     tk.Label(form, text="", bg=CARD, fg=INK).grid(row=1, column=1, sticky="w", padx=6)
-                flat_button(bf, t("cfg_send"), lambda: cfg_enviar(sel, v_val.get()), primary=True).pack(side="left")
+                pvars = {}
+                pdefaults = dict(info.get("params") or {})
+                pguard = dict((ccfg.get("params") or {}).get(sel, {}))
+                fila = 2
+                for k, dv in pdefaults.items():
+                    tk.Label(form, text=f"{k}:", bg=CARD, fg=INK, font=(FONT, 10)).grid(row=fila, column=0, sticky="w", pady=2)
+                    pv = tk.StringVar(value=str(pguard.get(k, dv)))
+                    ttk.Entry(form, textvariable=pv, width=8, font=(FONT, 10)).grid(row=fila, column=1, sticky="w", padx=6)
+                    pvars[k] = pv
+                    fila += 1
+
+                def enviar_con_params():
+                    vals_p = {}
+                    for k, pv in pvars.items():
+                        try:
+                            vals_p[k] = int(pv.get())
+                        except ValueError:
+                            log(t("log_error") + f"parámetro {k} no es entero")
+                            set_estado(t("error"), "ACCENT")
+                            return
+                    cfg_enviar(sel, v_val.get(), vals_p or None)
+
+                flat_button(bf, t("cfg_send"), enviar_con_params, primary=True).pack(side="left")
 
             widgets["cfg_on"] = widgets.get("cfg_on")
             uf = tk.Frame(b6, bg=CARD)

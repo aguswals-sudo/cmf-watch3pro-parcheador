@@ -112,6 +112,15 @@ class TestConfiguradorAmpliado(unittest.TestCase):
         self.assertEqual(len(rem), 11)
         self.assertEqual((rem[0], int.from_bytes(rem[1:3], "big")), (1, 60))
         self.assertEqual(C._payload("hydration-reminder", "off")[0], 0)
+        ha = C._payload("heart-alerts", "on")
+        self.assertEqual(ha, bytes([1, 50, 120, 150, 90, 0, 0, 0, 0]))
+        self.assertEqual(C._payload("heart-alerts", "on", {"low": 45, "high": 130}), bytes([1, 45, 130, 150, 90, 0, 0, 0, 0]))
+        self.assertEqual(C._payload("heart-alerts", "off"), b"\x00")
+        al = C.codificar_alarma(7, 30)
+        self.assertEqual(len(al), 40)
+        self.assertEqual(int.from_bytes(al[:4], "big"), 7 * 3600 + 30 * 60)
+        self.assertEqual(al[4:8], bytes([0, 1, 0x7F, 0xFF]))
+        self.assertEqual(len(C.codificar_alarmas(["07:30", "23:00"])), 80)
 
     def test_unidad_systemd(self):
         txt = C.unidad_systemd("/tmp/cfg.json")

@@ -100,3 +100,8 @@ Los horarios admiten varios ajustes a la vez (el daemon aplica cada transición)
 Ajustes extra: `standing-reminder` y `hydration-reminder` (on/off, 60 min fijos),
 `systemd-unit --write` para crear la unidad de usuario, y notificaciones de
 escritorio con `notify-send` cada vez que el daemon aplica una transición.
+
+Además: `heart-alerts on --param low=50 --param high=120 --param active_high=150 --param spo2=90`
+(umbrales guardados en `params`) y `alarms set --alarm 07:30 [--repeat 127]`
+para escribir la lista de alarmas (registros de 40 bytes como Gadgetbridge;
+sustituye todas las alarmas).

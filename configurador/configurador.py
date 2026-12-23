@@ -36,74 +36,89 @@ AJUSTES = {
         "cmd": (0x0062, 0x0001),
         "desc": "Activar pantalla al levantar la muñeca (WAKE_ON_WRIST_RAISE)",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([1 if v == "on" else 0]),
+        "payload": lambda v, p=None: bytes([1 if v == "on" else 0]),
         "programable": True,
     },
     "hr-monitoring": {
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de frecuencia cardiaca (tipo 1)",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([0x01, 1 if v == "on" else 0]),
+        "payload": lambda v, p=None: bytes([0x01, 1 if v == "on" else 0]),
         "programable": True,
     },
     "spo2-monitoring": {
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de SpO2 (tipo 2)",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([0x02, 1 if v == "on" else 0]),
+        "payload": lambda v, p=None: bytes([0x02, 1 if v == "on" else 0]),
         "programable": True,
     },
     "stress-monitoring": {
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de estrés (tipo 4)",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([0x04, 1 if v == "on" else 0]),
+        "payload": lambda v, p=None: bytes([0x04, 1 if v == "on" else 0]),
         "programable": True,
     },
     "dnd": {
         "cmd": (0x0099, 0x0001),
         "desc": "No molestar (DO_NOT_DISTURB)",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([1 if v == "on" else 0]),
+        "payload": lambda v, p=None: bytes([1 if v == "on" else 0]),
         "programable": True,
+    },
+    "heart-alerts": {
+        "cmd": (0xffff, 0x9059),
+        "desc": "Avisos de pulso alto/bajo y SpO2 baja; umbrales configurables (low, high, active_high, spo2)",
+        "valores": ("on", "off"),
+        "params": {"low": 50, "high": 120, "active_high": 150, "spo2": 90},
+        "payload": lambda v, p=None: bytes([0x00]) if v == "off" else bytes([
+            0x01,
+            int((p or {}).get("low", 50)) & 0xFF,
+            (int((p or {}).get("high", 120)) or 255) & 0xFF,
+            (int((p or {}).get("active_high", 150)) or 255) & 0xFF,
+            int((p or {}).get("spo2", 90)) & 0xFF,
+            0, 0, 0, 0,
+        ]),
+        "programable": False,
     },
     "standing-reminder": {
         "cmd": (0x0060, 0x0001),
         "desc": "Recordatorio de sedentarismo («muévete»); umbral fijo 60 min",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
+        "payload": lambda v, p=None: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
         "programable": True,
     },
     "hydration-reminder": {
         "cmd": (0x0061, 0x0001),
         "desc": "Recordatorio de beber agua; periodo fijo 60 min",
         "valores": ("on", "off"),
-        "payload": lambda v: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
+        "payload": lambda v, p=None: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
         "programable": True,
     },
     "time-format": {
         "cmd": (0x005f, 0x0001),
         "desc": "Formato de hora (24h o 12h)",
         "valores": ("24h", "12h"),
-        "payload": lambda v: bytes([0 if v == "24h" else 1]),
+        "payload": lambda v, p=None: bytes([0 if v == "24h" else 1]),
     },
     "length-unit": {
         "cmd": (0xffff, 0x9067),
         "desc": "Unidad de distancia (métrico o imperial)",
         "valores": ("metric", "imperial"),
-        "payload": lambda v: bytes([0x01, 0 if v == "metric" else 1]),
+        "payload": lambda v, p=None: bytes([0x01, 0 if v == "metric" else 1]),
     },
     "temp-unit": {
         "cmd": (0xffff, 0x9068),
         "desc": "Unidad de temperatura (°C o °F)",
         "valores": ("celsius", "fahrenheit"),
-        "payload": lambda v: bytes([0x01, 0 if v == "celsius" else 1]),
+        "payload": lambda v, p=None: bytes([0x01, 0 if v == "celsius" else 1]),
     },
     "find-watch": {
         "cmd": (0x005d, 0x0001),
         "desc": "Hace vibrar el reloj para encontrarlo",
         "valores": ("ring",),
-        "payload": lambda v: b"",
+        "payload": lambda v, p=None: b"",
         "programable": False,
     },
 }
@@ -169,16 +184,44 @@ def proxima_transicion(ahora: datetime, on_at: dtime, off_at: dtime):
 # ---------------------------------------------------------------------------
 # BLE (importa bleak/pycryptodome solo cuando se usa)
 # ---------------------------------------------------------------------------
-def _payload(ajuste: str, valor: str) -> bytes:
+def _payload(ajuste: str, valor: str, params=None) -> bytes:
     if ajuste not in AJUSTES:
         raise ValueError(f"ajuste desconocido: {ajuste}")
     info = AJUSTES[ajuste]
     if valor not in info["valores"]:
         raise ValueError(f"valor inválido para {ajuste}: {valor}")
-    return info["payload"](valor)
+    p = dict(info.get("params") or {})
+    for k, v in (params or {}).items():
+        p[k] = int(v)
+    return info["payload"](valor, p)
 
 
-async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None) -> None:
+def codificar_alarma(hh: int, mm: int, enabled: bool = True, repeticion: int = 0x7F,
+                     etiqueta: str = "", indice: int = 0) -> bytes:
+    """Codifica una alarma de 40 bytes como Gadgetbridge (CmfWatchProSupport.onSetAlarms)."""
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise ValueError(f"hora de alarma inválida: {hh:02d}:{mm:02d}")
+    seg = hh * 3600 + mm * 60
+    lbl = etiqueta.encode("utf-8")[:8]
+    return (seg.to_bytes(4, "big") + bytes([indice & 0xFF, 1 if enabled else 0,
+                                           repeticion & 0xFF, 0xFF]) + bytes(24)
+            + bytes(8 - len(lbl)) + lbl)
+
+
+def codificar_alarmas(horas, repeticion: int = 0x7F, enabled: bool = True) -> bytes:
+    """`horas` = iterable de tuplas (hh, mm) o cadenas «HH:MM»."""
+    out = b""
+    for i, h in enumerate(horas):
+        if isinstance(h, str):
+            t = parse_hora(h)
+            hh, mm = t.hour, t.minute
+        else:
+            hh, mm = h
+        out += codificar_alarma(hh, mm, enabled=enabled, repeticion=repeticion, indice=i)
+    return out
+
+
+async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None, params=None) -> None:
     import cmf_client
 
     if key_file:
@@ -188,7 +231,7 @@ async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None) ->
     await client.connect()
     try:
         await client.authenticate()
-        await client.send_cmd(cmd, _payload(ajuste, valor))
+        await client.send_cmd(cmd, _payload(ajuste, valor, params))
         # El reloj aplica el ajuste pero (a diferencia de Gadgetbridge) no
         # siempre devuelve acuse a este cliente; esperar un poco antes de cerrar.
         try:
@@ -200,8 +243,30 @@ async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None) ->
         await client.disconnect()
 
 
-def enviar_ajuste(address: str, ajuste: str, valor: str, key_file=None) -> None:
-    asyncio.run(_enviar_async(address, ajuste, valor, key_file))
+def enviar_ajuste(address: str, ajuste: str, valor: str, key_file=None, params=None) -> None:
+    asyncio.run(_enviar_async(address, ajuste, valor, key_file, params))
+
+
+async def _enviar_cmd_async(address: str, cmd, payload: bytes, key_file=None) -> None:
+    import cmf_client
+    if key_file:
+        cmf_client.AUTHKEY_FILE = str(key_file)
+    client = cmf_client.CmfClient(address)
+    await client.connect()
+    try:
+        await client.authenticate()
+        await client.send_cmd(cmd, payload)
+        try:
+            await client.expect(cmd, timeout=1.5)
+        except (asyncio.TimeoutError, TimeoutError):
+            pass
+        await asyncio.sleep(0.4)
+    finally:
+        await client.disconnect()
+
+
+def enviar_cmd(address: str, cmd, payload: bytes, key_file=None) -> None:
+    asyncio.run(_enviar_cmd_async(address, cmd, payload, key_file))
 
 
 def horario_de(cfg: dict, ajuste: str):
@@ -330,6 +395,8 @@ def main(argv=None) -> int:
     sp = sub.add_parser("set", help="manda un ajuste al reloj ahora")
     sp.add_argument("ajuste", choices=sorted(AJUSTES))
     sp.add_argument("valor", choices=sorted({v for info in AJUSTES.values() for v in info["valores"]}))
+    sp.add_argument("--param", action="append", default=[], metavar="K=V",
+                    help="parámetro del ajuste (p. ej. --param low=50 --param high=120)")
     sp.add_argument("--address", dest="sub_address", help="dirección BLE del reloj")
     sp.add_argument("--key-file", dest="sub_key_file", help="ruta de authkey.hex")
 
@@ -339,6 +406,14 @@ def main(argv=None) -> int:
     sp.add_argument("--on", help="hora de encender, HH:MM")
     sp.add_argument("--off", help="hora de apagar, HH:MM")
     sp.add_argument("--address", dest="sub_address", help="dirección BLE del reloj")
+
+    sp_al = sub.add_parser("alarms", help="escribe alarmas en el reloj (formato Gadgetbridge)")
+    sp_al.add_argument("accion", choices=["set"])
+    sp_al.add_argument("--alarm", action="append", required=True, metavar="HH:MM",
+                       help="hora de alarma; repite --alarm para varias")
+    sp_al.add_argument("--repeat", default="127", help="máscara de repetición (defecto 127 = diaria)")
+    sp_al.add_argument("--address", dest="sub_address", help="dirección BLE del reloj")
+    sp_al.add_argument("--key-file", dest="sub_key_file", help="ruta de authkey.hex")
 
     sub.add_parser("apply", help="aplica ahora el estado que toca según el horario")
     sub.add_parser("daemon", help="bucle que aplica en cada transición")
@@ -372,8 +447,41 @@ def main(argv=None) -> int:
         if not address:
             print("error: falta la dirección del reloj (--address o 'address' en la config)", file=sys.stderr)
             return 2
-        enviar_ajuste(address, args.ajuste, args.valor, key_file)
+        params = {}
+        for item in getattr(args, "param", []) or []:
+            if "=" not in item:
+                print(f"error: --param debe ser K=V (recibido: {item!r})", file=sys.stderr)
+                return 2
+            k, v = item.split("=", 1)
+            try:
+                params[k.strip()] = int(v)
+            except ValueError:
+                print(f"error: --param {k} debe ser entero", file=sys.stderr)
+                return 2
+        if params:
+            cfg.setdefault("params", {})[args.ajuste] = params
+            guardar_config(cfg, ruta_cfg)
+        enviar_ajuste(address, args.ajuste, args.valor, key_file, params or None)
         print(f"{args.ajuste} -> {args.valor} (enviado)")
+        return 0
+
+    if args.cmd == "alarms":
+        cfg = cargar_config(ruta_cfg)
+        address = address or cfg.get("address")
+        if not address:
+            print("error: falta la dirección del reloj (--address o 'address' en la config)", file=sys.stderr)
+            return 2
+        horas = []
+        for h in args.alarm:
+            try:
+                t = parse_hora(h)
+            except Exception:
+                print(f"error: alarma inválida: {h!r} (usa HH:MM)", file=sys.stderr)
+                return 2
+            horas.append((t.hour, t.minute))
+        payload = codificar_alarmas(horas, repeticion=int(args.repeat, 0))
+        enviar_cmd(address, (0x0063, 0x0001), payload, key_file)
+        print(f"alarmas enviadas: {', '.join(args.alarm)}")
         return 0
 
     if args.cmd == "schedule":
