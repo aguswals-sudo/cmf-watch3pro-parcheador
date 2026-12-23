@@ -96,3 +96,7 @@ Ajustes del catálogo: `raise-to-wake`, `hr-monitoring`, `spo2-monitoring`,
 (metric/imperial), `temp-unit` (celsius/fahrenheit) y `find-watch` (puntual).
 Los horarios admiten varios ajustes a la vez (el daemon aplica cada transición);
 `find-watch` no se puede programar.
+
+Ajustes extra: `standing-reminder` y `hydration-reminder` (on/off, 60 min fijos),
+`systemd-unit --write` para crear la unidad de usuario, y notificaciones de
+escritorio con `notify-send` cada vez que el daemon aplica una transición.

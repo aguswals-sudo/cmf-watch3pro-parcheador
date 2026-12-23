@@ -28,7 +28,7 @@ re-verified and recomputed: `ACTH` checksums of `app.bin`, internal and external
 | ![Step 3 — Features](docs/screenshots/paso3.png) | ![Step 4 — Build](docs/screenshots/paso4.png) |
 | **3 · Features** — presets, collapsible details and individual checkboxes (grouped menu apps) | **4 · Build** — output path, progress bar, history and comparison with the official image |
 | ![Step 5 — Flash](docs/screenshots/paso5.png) | ![Configurator](docs/screenshots/configurador.png) |
-| **5 · Flash** — confirmation dialog and BLE flashing with progress | **Configurator** — live BLE settings, toggles and schedules (daemon) |
+| **5 · Flash** — flash the patched image or the official one to recover | **Configurator** — live BLE settings, device scan, toggles and schedules |
 
 ## Why
 
@@ -140,7 +140,8 @@ away.
 ![Step 5](docs/screenshots/paso5.png)
 
 Only if the built image is right. Confirm the dialog and the image is uploaded
-over BLE (`tools/cmf_client.py`, needs `bleak` + `pycryptodome`). The **Messages**
+over BLE (`tools/cmf_client.py`, needs `bleak` + `pycryptodome`). Pick saved **profiles** of your feature selection, **Save messages** to a log file
+and check the latest version from the footer. The **Messages**
 box shows `[BLE]` lines (MTU, version, auth, transfer, final `a041` ack). On
 Linux/BlueZ notifications arrive twice; the client deduplicates them (otherwise
 the watch rejects the image with `a041 = 00` and stays on the QR/update screen,
@@ -183,6 +184,8 @@ safe settings over BLE without reflashing:
 | `spo2-monitoring` | `on` / `off` | `0x009b/0x0001` (type 2) | yes |
 | `stress-monitoring` | `on` / `off` | `0x009b/0x0001` (type 4) | yes |
 | `dnd` | `on` / `off` | `0x0099/0x0001` | yes |
+| `standing-reminder` | `on` / `off` (60 min) | `0x0060/0x0001` | yes |
+| `hydration-reminder` | `on` / `off` (60 min) | `0x0061/0x0001` | yes |
 | `time-format` | `24h` / `12h` | `0x005f/0x0001` | — |
 | `length-unit` | `metric` / `imperial` | `0xffff/0x9067` | — |
 | `temp-unit` | `celsius` / `fahrenheit` | `0xffff/0x9068` | — |
@@ -194,6 +197,8 @@ python3 configurador/configurador.py set raise-to-wake on
 # save a schedule per setting (several allowed) and run the daemon
 python3 configurador/configurador.py schedule set --ajuste raise-to-wake --on 07:00 --off 23:00
 python3 configurador/configurador.py daemon
+# generate/install a user systemd unit for the daemon
+python3 configurador/configurador.py systemd-unit --write
 ```
 
 Schedules live in `~/.config/cmf-watch/config.json`. A systemd user unit example

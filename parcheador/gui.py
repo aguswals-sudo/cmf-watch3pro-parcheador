@@ -25,6 +25,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
+APP_VERSION = "1.3.0"
 URL_DEFECTO = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
                "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
 
@@ -309,6 +310,20 @@ TEXTOS = {
         "cfg_off_now": "Apagar ahora",
         "cfg_saved": "Horario guardado.",
         "cfg_daemon": "Programación automática: ejecuta en el PC\n  python3 configurador/configurador.py daemon\n(o una unidad systemd; ver docs/programar-ajustes.md).",
+        "prof_label": "Perfil:",
+        "prof_apply": "Aplicar",
+        "prof_save": "Guardar…",
+        "prof_name": "Nombre del perfil:",
+        "flash_official": "Flashear imagen OFICIAL",
+        "flash_confirm_oficial": "¿Flashear la imagen OFICIAL ahora?\\n\\nReloj: {dev}\\nImagen: {img}\\n\\nÚsalo para recuperar el reloj si algo va mal.",
+        "cfg_unit": "Generar unidad systemd",
+        "cfg_unit_hint": "daemon automático en el PC",
+        "cfg_unit_ok": "Unidad systemd escrita en {p}",
+        "save_log": "Guardar mensajes",
+        "log_saved": "Mensajes guardados en {p}",
+        "check_upd": "¿Nueva versión?",
+        "upd_ok": "Estás en la última versión ({v}).",
+        "upd_new": "Hay versión nueva: {v} (tienes {actual}).",
         "s7": "Mensajes",
         "ready": "Listo.",
         "night": "Modo nocturno / diurno",
@@ -414,6 +429,20 @@ TEXTOS = {
         "cfg_off_now": "Turn off now",
         "cfg_saved": "Schedule saved.",
         "cfg_daemon": "Automatic scheduling: run on the PC\n  python3 configurador/configurador.py daemon\n(or a systemd unit; see docs/configurador.md).",
+        "prof_label": "Profile:",
+        "prof_apply": "Apply",
+        "prof_save": "Save…",
+        "prof_name": "Profile name:",
+        "flash_official": "Flash OFFICIAL image",
+        "flash_confirm_oficial": "Flash the OFFICIAL image now?\\n\\nWatch: {dev}\\nImage: {img}\\n\\nUse it to recover the watch if something goes wrong.",
+        "cfg_unit": "Generate systemd unit",
+        "cfg_unit_hint": "automatic daemon on the PC",
+        "cfg_unit_ok": "systemd unit written to {p}",
+        "save_log": "Save messages",
+        "log_saved": "Messages saved to {p}",
+        "check_upd": "New version?",
+        "upd_ok": "You are on the latest version ({v}).",
+        "upd_new": "New version available: {v} (you have {actual}).",
         "s7": "Messages",
         "ready": "Ready.",
         "night": "Night / day mode",
@@ -484,7 +513,20 @@ TEXTOS = {
             "app_alarms": "Alarms — menu app",
             "app_calculator": "Calculator — menu app",
             "app_calendar": "Calendar — menu app",
-            "app_flashlight": "Flashlight — menu app",
+            "app_flashlight": "Flashlight — menu app",            "app_sport": "Sport (workouts) — menu app",
+            "app_heart_rate": "Measure heart rate — menu app",
+            "app_blood_oxygen": "Blood oxygen (SpO2) — menu app",
+            "app_activity": "Activity — menu app",
+            "app_sleep": "Sleep — menu app",
+            "app_stress_app": "Stress — menu app",
+            "app_chatgpt": "ChatGPT — menu app",
+            "app_call_tag": "Tag calls — menu app",
+            "app_find_phone": "Find phone — menu app",
+            "app_settings": "Settings — menu app",
+            "app_user_guide": "User guide — menu app",
+            "standing-reminder": "Sedentary reminder (fixed 60 min)",
+            "hydration-reminder": "Drink water reminder (fixed 60 min)",
+
             "sin_metas_actividad": "Goals on Activity screens",
         },
     },
@@ -517,6 +559,18 @@ FEAT_DESC_EN = {
     "app_calculator": "Hides row 24 of the app table (calc_view) from the apps menu.",
     "app_calendar": "Hides row 25 of the app table (calendar_view) from the apps menu.",
     "app_flashlight": "Hides row 26 of the app table (flash_light_view) from the apps menu.",
+    "app_sport": "Hides row 0 of the app table (sportlist_view).",
+    "app_heart_rate": "Hides row 3 of the app table (heart_measure_view).",
+    "app_blood_oxygen": "Hides row 4 of the app table (bloodoxygen_main_view).",
+    "app_activity": "Hides row 6 of the app table (appactivity_record_view).",
+    "app_sleep": "Hides row 7 of the app table (sleep_data_view).",
+    "app_stress_app": "Hides row 8 of the app table (pressure_detecting_view).",
+    "app_chatgpt": "Hides row 11 of the app table (chatgpt_deal_view).",
+    "app_call_tag": "Hides row 15 of the app table (call_tag_view).",
+    "app_find_phone": "Hides row 27 of the app table (findphone_view).",
+    "app_settings": "Hides row 28 of the app table (setlist_view).",
+    "app_user_guide": "Hides row 29 of the app table (userguid_view).",
+
     "sin_metas_actividad": "Activity screens stop showing goals: the goal getter returns 0 (no /5000, /16, /90).",
 }
 
@@ -526,7 +580,7 @@ FEAT_DESC_EN = {
 # ----------------------------------------------------------------------------
 def lanzar_gui():
     import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
+    from tkinter import filedialog, messagebox, simpledialog, ttk
 
     cfg = cargar_cfg()
     # sin_ai_apps queda solo para CLI/compatibilidad: en la GUI sus 3 apps son
@@ -572,6 +626,7 @@ def lanzar_gui():
 
     PREFS = _prefs_path("parcheador-ui.json")
     HIST = _prefs_path("history.json")
+    PROF = _prefs_path("profiles.json")
 
     estado = {
         "lang": "es", "tema": "claro", "vista": "wizard", "paso": 1,
@@ -583,6 +638,7 @@ def lanzar_gui():
         "cmp": None, "historial": [],
         "prog": {"mode": "none", "val": 0, "text": ""},
         "cfg_sel": "raise-to-wake", "cfg_addr_val": "",
+        "profiles": {}, "log_saved": False,
     }
     datos = {"cfg": cfg, "blob_info": None}
     widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
@@ -606,6 +662,12 @@ def lanzar_gui():
                 estado["historial"] = h[-5:]
         except Exception:
             pass
+        try:
+            pr = json.loads(PROF.read_text(encoding="utf-8"))
+            if isinstance(pr, dict):
+                estado["profiles"] = pr
+        except Exception:
+            pass
 
     def guardar_prefs():
         try:
@@ -614,6 +676,64 @@ def lanzar_gui():
                              encoding="utf-8")
         except Exception:
             pass
+
+    def guardar_perfiles():
+        try:
+            PROF.parent.mkdir(parents=True, exist_ok=True)
+            PROF.write_text(json.dumps(estado["profiles"], ensure_ascii=False, indent=1) + "\n",
+                            encoding="utf-8")
+        except Exception:
+            pass
+
+    def guardar_perfil():
+        nombre = simpledialog.askstring(t("title_window"), t("prof_name"), parent=root)
+        if not nombre:
+            return
+        estado["profiles"][nombre.strip()] = {
+            "sel": sorted(estado["sel"]),
+            "ps": {k: v.get() for k, v in widgets.get("vars_feat", {}).items()},
+        }
+        guardar_perfiles()
+        log(f"perfil guardado: {nombre}")
+        construir()
+
+    def aplicar_perfil(nombre):
+        pr = estado["profiles"].get(nombre)
+        if not pr:
+            return
+        estado["sel"] = set(pr.get("sel") or [k for k, v in (pr.get("ps") or {}).items() if v and k in {f["id"] for f in feats}])
+        construir()
+
+    def guardar_log():
+        ruta = filedialog.asksaveasfilename(title=t("save_log"), defaultextension=".txt",
+                                            initialfile="cmf-watch3pro-log.txt",
+                                            filetypes=[("Texto", "*.txt"), ("Todos", "*")])
+        if not ruta:
+            return
+        try:
+            Path(ruta).write_text("\n".join(estado["log"]) + "\n", encoding="utf-8")
+            set_estado(t("log_saved", p=ruta), "OK")
+        except Exception as exc:  # noqa: BLE001
+            set_estado(t("error"), "ACCENT")
+            log(t("log_error") + str(exc))
+
+    def comprobar_version():
+        def work():
+            import urllib.request
+            url = "https://raw.githubusercontent.com/aguswals-sudo/cmf-watch3pro-tools/main/VERSION"
+            with urllib.request.urlopen(url, timeout=10) as r:
+                return r.read().decode("utf-8").strip()
+
+        def done(remota):
+            if remota == APP_VERSION:
+                msg = t("upd_ok", v=remota)
+                set_estado(msg, "OK")
+            else:
+                msg = t("upd_new", v=remota, actual=APP_VERSION)
+                set_estado(msg, "WARN")
+            log(msg)
+
+        run_bg(work, done)
 
     def guardar_historial():
         try:
@@ -1026,9 +1146,9 @@ def lanzar_gui():
 
         run_bg(work, done, "ver_working")
 
-    def flashear_click():
+    def flashear_click(img=None, oficial=False):
         guardar_campos()
-        img = estado["out"].strip()
+        img = (img if img is not None else estado["out"]).strip()
         if not img or not Path(img).is_file():
             messagebox.showwarning(t("title_window"), t("flash_no_img"))
             return
@@ -1039,8 +1159,8 @@ def lanzar_gui():
         address = dev_sel
         if "(" in dev_sel and dev_sel.endswith(")"):
             address = dev_sel[dev_sel.rfind("(") + 1:-1]
-        if not messagebox.askyesno(t("title_window"),
-                                   t("flash_confirm", dev=dev_sel, img=img)):
+        clave = "flash_confirm_oficial" if oficial else "flash_confirm"
+        if not messagebox.askyesno(t("title_window"), t(clave, dev=dev_sel, img=img)):
             return
         log(t("log_flash", dev=dev_sel))
 
@@ -1056,7 +1176,8 @@ def lanzar_gui():
             cmf_client.log = lambda m: log("[BLE] " + str(m))
 
             def progress(pct):
-                estado["prog"] = {"mode": "det", "val": int(pct), "text": t("flash_working")}
+                estado["prog"] = {"mode": "det", "val": int(pct),
+                                  "text": f"{int(pct)}% — {t('flash_working')}"}
 
             async def go():
                 c = cmf_client.CmfClient(address)
@@ -1135,6 +1256,18 @@ def lanzar_gui():
             CFG.guardar_config(c)
             set_estado(t("cfg_saved"), "OK")
             log(f"horario guardado: {ajuste} on {on} / off {off}")
+        except Exception as exc:  # noqa: BLE001
+            set_estado(t("error"), "ACCENT")
+            log(t("log_error") + str(exc))
+
+    def cfg_systemd():
+        if CFG is None:
+            return
+        try:
+            ruta = CFG.escribir_unidad_systemd()
+            msg = t("cfg_unit_ok", p=ruta)
+            set_estado(msg, "OK")
+            log(msg)
         except Exception as exc:  # noqa: BLE001
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
@@ -1347,6 +1480,29 @@ def lanzar_gui():
             v_addr = tk.StringVar(value=estado.get("cfg_addr_val") or ccfg.get("address") or estado["device"])
             ttk.Entry(form, textvariable=v_addr, width=34, font=(FONT, 10)).grid(row=0, column=1, sticky="w", padx=6)
             widgets["cfg_addr"] = v_addr
+            v_addr.trace_add("write", lambda *a: estado.__setitem__("cfg_addr_val", v_addr.get()))
+
+            srow = tk.Frame(b6, bg=CARD)
+            srow.pack(fill="x", pady=(4, 0))
+            flat_button(srow, t("scan"), escanear_click).pack(side="left")
+            v_cdev = tk.StringVar(value=estado.get("cfg_dev_sel", ""))
+            dev_cb = ttk.Combobox(srow, textvariable=v_cdev, values=[x[0] for x in estado["devices"]],
+                                  font=(FONT, 10), style="Body.TCombobox", width=42)
+            dev_cb.pack(side="left", padx=(8, 0))
+
+            def elegir_dev(_e=None):
+                val = v_cdev.get()
+                addr = val
+                if "(" in val and val.endswith(")"):
+                    addr = val[val.rfind("(") + 1:-1]
+                estado["cfg_dev_sel"] = val
+                estado["device"] = val
+                v_addr.set(addr)
+
+            dev_cb.bind("<<ComboboxSelected>>", elegir_dev)
+            if estado["devices"] and not estado.get("cfg_dev_sel"):
+                v_cdev.set(estado["devices"][0][0])
+                elegir_dev()
 
             prog = (ccfg.get("schedules") or {}).get(sel, {})
             bf = tk.Frame(b6, bg=CARD)
@@ -1376,6 +1532,11 @@ def lanzar_gui():
                 flat_button(bf, t("cfg_send"), lambda: cfg_enviar(sel, v_val.get()), primary=True).pack(side="left")
 
             widgets["cfg_on"] = widgets.get("cfg_on")
+            uf = tk.Frame(b6, bg=CARD)
+            uf.pack(anchor="w", pady=(8, 0))
+            flat_button(uf, t("cfg_unit"), cfg_systemd).pack(side="left")
+            tk.Label(uf, text=t("cfg_unit_hint"), bg=CARD, fg=MUTED, font=(FONT, 8),
+                     justify="left").pack(side="left", padx=(8, 0))
             tk.Label(b6, text=t("cfg_daemon"), bg=CARD, fg=MUTED, font=(FONT, 9),
                      justify="left").pack(anchor="w", pady=(8, 0))
             if CFG is None:
@@ -1446,6 +1607,16 @@ def lanzar_gui():
                 count_lbl = tk.Label(tb, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
                 count_lbl.pack(side="right")
                 widgets["count"] = count_lbl
+
+                pfr = tk.Frame(b3, bg=CARD)
+                pfr.pack(fill="x", pady=(0, 6))
+                tk.Label(pfr, text=t("prof_label"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
+                v_prof = tk.StringVar()
+                ttk.Combobox(pfr, textvariable=v_prof, values=sorted(estado["profiles"]),
+                             state="readonly", width=16, font=(FONT, 9),
+                             style="Body.TCombobox").pack(side="left", padx=(6, 0))
+                flat_button(pfr, t("prof_apply"), lambda: aplicar_perfil(v_prof.get()), small=True).pack(side="left", padx=(6, 0))
+                flat_button(pfr, t("prof_save"), guardar_perfil, small=True).pack(side="left", padx=(6, 0))
 
                 list_wrap = tk.Frame(b3, bg=CARD)
                 list_wrap.pack(fill="both", expand=True)
@@ -1572,6 +1743,8 @@ def lanzar_gui():
                 fb = tk.Frame(b5, bg=CARD)
                 fb.pack(fill="x", pady=(12, 0))
                 flat_button(fb, t("flash_btn"), flashear_click, primary=True).pack(side="left")
+                flat_button(fb, t("flash_official"),
+                            lambda: flashear_click(estado["in"], oficial=True), danger=True).pack(side="left", padx=(10, 0))
                 hacer_pbar(b5, pady=(10, 0))
 
             # ---- navegación entre pasos ---------------------------------------
@@ -1615,8 +1788,10 @@ def lanzar_gui():
         pie.pack(fill="x", pady=(2, 0))
         repo_lbl = tk.Label(pie, text=t("repo"), bg=BG, fg=ACCENT, font=(FONT, 9, "underline"),
                             cursor="hand2")
-        repo_lbl.pack(anchor="w")
+        repo_lbl.pack(side="left")
         repo_lbl.bind("<Button-1>", lambda e: webbrowser.open(REPO_URL))
+        flat_button(pie, t("check_upd"), comprobar_version, small=True).pack(side="right")
+        flat_button(pie, t("save_log"), guardar_log, small=True).pack(side="right", padx=(0, 6))
 
         actualizar_contador()
         if estado["status"]:

@@ -372,6 +372,94 @@
       "patches": []
     },
     {
+      "id": "app_sport",
+      "title": "Quitar «Deporte» del menú",
+      "description": "Oculta la fila 0 de la tabla de apps (sportlist_view).",
+      "group": "apps_menu",
+      "row": 0,
+      "patches": []
+    },
+    {
+      "id": "app_heart_rate",
+      "title": "Quitar «Medir frecuencia cardíaca» del menú",
+      "description": "Oculta la fila 3 de la tabla de apps (heart_measure_view).",
+      "group": "apps_menu",
+      "row": 3,
+      "patches": []
+    },
+    {
+      "id": "app_blood_oxygen",
+      "title": "Quitar «Oxígeno en sangre» del menú",
+      "description": "Oculta la fila 4 de la tabla de apps (bloodoxygen_main_view).",
+      "group": "apps_menu",
+      "row": 4,
+      "patches": []
+    },
+    {
+      "id": "app_activity",
+      "title": "Quitar «Actividad» del menú",
+      "description": "Oculta la fila 6 de la tabla de apps (appactivity_record_view).",
+      "group": "apps_menu",
+      "row": 6,
+      "patches": []
+    },
+    {
+      "id": "app_sleep",
+      "title": "Quitar «Sueño» del menú",
+      "description": "Oculta la fila 7 de la tabla de apps (sleep_data_view).",
+      "group": "apps_menu",
+      "row": 7,
+      "patches": []
+    },
+    {
+      "id": "app_stress_app",
+      "title": "Quitar «Estrés» del menú",
+      "description": "Oculta la fila 8 de la tabla de apps (pressure_detecting_view).",
+      "group": "apps_menu",
+      "row": 8,
+      "patches": []
+    },
+    {
+      "id": "app_chatgpt",
+      "title": "Quitar «ChatGPT» del menú",
+      "description": "Oculta la fila 11 de la tabla de apps (chatgpt_deal_view).",
+      "group": "apps_menu",
+      "row": 11,
+      "patches": []
+    },
+    {
+      "id": "app_call_tag",
+      "title": "Quitar «Etiquetar llamadas» del menú",
+      "description": "Oculta la fila 15 de la tabla de apps (call_tag_view).",
+      "group": "apps_menu",
+      "row": 15,
+      "patches": []
+    },
+    {
+      "id": "app_find_phone",
+      "title": "Quitar «Buscar teléfono» del menú",
+      "description": "Oculta la fila 27 de la tabla de apps (findphone_view).",
+      "group": "apps_menu",
+      "row": 27,
+      "patches": []
+    },
+    {
+      "id": "app_settings",
+      "title": "Quitar «Ajustes» del menú",
+      "description": "Oculta la fila 28 de la tabla de apps (setlist_view).",
+      "group": "apps_menu",
+      "row": 28,
+      "patches": []
+    },
+    {
+      "id": "app_user_guide",
+      "title": "Quitar «Guía de usuario» del menú",
+      "description": "Oculta la fila 29 de la tabla de apps (userguid_view).",
+      "group": "apps_menu",
+      "row": 29,
+      "patches": []
+    },
+    {
       "id": "sin_metas_actividad",
       "title": "Quita las metas de las pantallas de Actividad (pasos/calorías/de pie/ejercicio)",
       "description": "El getter ux2sys_get(0x36) deja de leer las metas diarias: su literal pasa a un blob de ceros en 0x102bd1a0 y se anulan los 3 fallbacks (10000/30/12). Las vistas reciben objetivo 0 (= sin meta).",

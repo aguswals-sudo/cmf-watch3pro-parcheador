@@ -94,3 +94,7 @@ Settings in the catalogue: `raise-to-wake`, `hr-monitoring`, `spo2-monitoring`,
 (metric/imperial), `temp-unit` (celsius/fahrenheit) and `find-watch` (one-shot).
 Schedules accept several settings at once (the daemon applies each transition);
 `find-watch` is not schedulable.
+
+Extra settings: `standing-reminder` and `hydration-reminder` (on/off, fixed 60 min),
+`systemd-unit --write` to create the user unit, and `notify-send` desktop notifications
+every time the daemon applies a transition.

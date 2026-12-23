@@ -18,6 +18,8 @@ import argparse
 import asyncio
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, time as dtime, timedelta
@@ -63,6 +65,20 @@ AJUSTES = {
         "desc": "No molestar (DO_NOT_DISTURB)",
         "valores": ("on", "off"),
         "payload": lambda v: bytes([1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "standing-reminder": {
+        "cmd": (0x0060, 0x0001),
+        "desc": "Recordatorio de sedentarismo («muévete»); umbral fijo 60 min",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
+        "programable": True,
+    },
+    "hydration-reminder": {
+        "cmd": (0x0061, 0x0001),
+        "desc": "Recordatorio de beber agua; periodo fijo 60 min",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([1 if v == "on" else 0]) + (60).to_bytes(2, "big") + b"\x00" * 8,
         "programable": True,
     },
     "time-format": {
@@ -234,6 +250,7 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
     log(f"[{time.strftime('%H:%M:%S')}] configurador: {len(sched)} horario(s)")
     try:
         aplicar_programado(cfg, key_file=key_file)
+        _notificar("CMF Watch: horarios aplicados al arrancar")
     except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
         log(f"error aplicando al arrancar: {exc}")
     while True:
@@ -252,9 +269,48 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
         log(f"próximo cambio: {nombre} -> {estado and 'on' or 'off'} a las {cuando.strftime('%Y-%m-%d %H:%M')}")
         dormir(segundos)
         try:
-            aplicar_programado(cfg, key_file=key_file, ajuste=nombre)
+            valor = aplicar_programado(cfg, key_file=key_file, ajuste=nombre)
+            log(f"aplicado: {nombre} -> {valor}")
+            _notificar(f"CMF Watch: {nombre} -> {valor}")
         except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
             log(f"error aplicando {nombre}: {exc}")
+
+def _notificar(texto: str) -> None:
+    """Aviso de escritorio opcional (notify-send) si está disponible."""
+    exe = shutil.which("notify-send")
+    if not exe:
+        return
+    try:
+        subprocess.run([exe, "CMF Watch 3 Pro Tools", texto], timeout=5,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
+def unidad_systemd(config_path=None) -> str:
+    """Texto de una unidad systemd de usuario para el daemon del configurador."""
+    cfg = str(Path(config_path) if config_path else CONFIG_DEFECTO)
+    script = RAIZ / "configurador" / "configurador.py"
+    return (
+        "[Unit]\n"
+        "Description=CMF Watch 3 Pro configurador (horarios por BLE)\n"
+        "After=bluetooth.target\n\n"
+        "[Service]\n"
+        "Type=simple\n"
+        f"ExecStart=/usr/bin/env python3 {script} --config {cfg} daemon\n"
+        "Restart=on-failure\n"
+        "RestartSec=10\n\n"
+        "[Install]\n"
+        "WantedBy=default.target\n"
+    )
+
+
+def escribir_unidad_systemd(config_path=None, destino=None) -> Path:
+    ruta = Path(destino) if destino else Path.home() / ".config" / "systemd" / "user" / "cmf-watch-configurador.service"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(unidad_systemd(config_path), encoding="utf-8")
+    return ruta
+
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -266,7 +322,10 @@ def main(argv=None) -> int:
     ap.add_argument("--key-file", help="ruta de authkey.hex (defecto: tools/authkey.hex)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("list", help="lista los ajustes disponibles")
+    sp_list = sub.add_parser("list", help="lista los ajustes disponibles")
+    sp_list.add_argument("--json", action="store_true", dest="as_json", help="salida JSON")
+    sp_unit = sub.add_parser("systemd-unit", help="muestra o escribe una unidad systemd de usuario para el daemon")
+    sp_unit.add_argument("--write", action="store_true", help="escribe la unidad en ~/.config/systemd/user/")
 
     sp = sub.add_parser("set", help="manda un ajuste al reloj ahora")
     sp.add_argument("ajuste", choices=sorted(AJUSTES))
@@ -290,8 +349,21 @@ def main(argv=None) -> int:
     key_file = getattr(args, "sub_key_file", None) or args.key_file
 
     if args.cmd == "list":
-        for nombre, info in AJUSTES.items():
-            print(f"{nombre}: {info['desc']} — cmd 0x{info['cmd'][0]:04x}/0x{info['cmd'][1]:04x} ({'/'.join(info['valores'])})")
+        if getattr(args, "as_json", False):
+            out = {n: {"desc": i["desc"], "cmd": list(i["cmd"]), "valores": list(i["valores"]),
+                       "programable": i.get("programable", True)} for n, i in AJUSTES.items()}
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        else:
+            for nombre, info in AJUSTES.items():
+                print(f"{nombre}: {info['desc']} — cmd 0x{info['cmd'][0]:04x}/0x{info['cmd'][1]:04x} ({'/'.join(info['valores'])})")
+        return 0
+
+    if args.cmd == "systemd-unit":
+        if args.write:
+            ruta = escribir_unidad_systemd(ruta_cfg)
+            print(f"unidad escrita en {ruta}\n  systemctl --user daemon-reload\n  systemctl --user enable --now cmf-watch-configurador.service")
+        else:
+            print(unidad_systemd(ruta_cfg), end="")
         return 0
 
     if args.cmd == "set":
