@@ -571,6 +571,24 @@ def lanzar_gui():
     root.bind_all("<Button-5>", _rueda)
     root.bind_all("<MouseWheel>", _rueda)
 
+    def _liberar_ble(addr=None):
+        """Desconecta conexiones BLE ociosas del PC (BlueZ autoreconecta al reloj
+        emparejado y entonces deja de anunciarse y el escaneo no lo encuentra)."""
+        try:
+            import subprocess
+            if addr:
+                out = subprocess.run(["bluetoothctl", "info", addr], capture_output=True, text=True, timeout=5).stdout
+                if "Connected: yes" in out:
+                    subprocess.run(["bluetoothctl", "disconnect", addr], capture_output=True, timeout=5)
+                return
+            out = subprocess.run(["bluetoothctl", "devices", "Paired"], capture_output=True, text=True, timeout=5).stdout
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and ("CMF" in line or "Watch" in line):
+                    subprocess.run(["bluetoothctl", "disconnect", parts[1]], capture_output=True, timeout=5)
+        except Exception:
+            pass
+
     # ---------------- estado ---------------------------------------------------
     log_pend = []
 
@@ -820,6 +838,7 @@ def lanzar_gui():
         guardar_campos()
 
         def work():
+            _liberar_ble()
             try:
                 import asyncio as _aio
                 from bleak import BleakScanner
@@ -932,6 +951,7 @@ def lanzar_gui():
         log(t("log_flash", dev=dev_sel))
 
         def work():
+            _liberar_ble(address)
             try:
                 import asyncio as _aio
                 sys.path.insert(0, str(HERE.parent / "tools"))
