@@ -74,13 +74,16 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
   Configurador, `tools/`): `pip install bleak pycryptodome`.
 - La imagen oficial `JX402_w3pro_V1.0.1.77.bin` (SHA-256
   `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). El paso 1
-  la descarga (45 MB) y verifica el SHA-256 automáticamente. También está en
-  Nothing Archive y en los dumps de
+  la descarga (45 MB) desde el **CDN oficial de Nothing** (enlace indexado por
+  [Nothing Archive](https://nothingarchive.tech) y usado por
+  [cmf-watch3pro-languages](https://github.com/chrispetrou/cmf-watch3pro-languages))
+  y verifica el SHA-256 automáticamente. Si el enlace del CDN falla, usa como
+  respaldo el mirror comunitario
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils)
-  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). Ese repo es un **mirror
-  comunitario no oficial** (AGPL-3.0, sin relación con Nothing); el binario es
-  firmware propietario de Nothing y no se redistribuye aquí. Cambia el mirror con
-  `CMF_FIRMWARE_URL=...` o elige un archivo local.
+  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`; AGPL-3.0, sin relación
+  con Nothing). El binario es firmware propietario de Nothing y no se
+  redistribuye aquí. Cambia la fuente con `CMF_FIRMWARE_URL=...` o elige un
+  archivo local.
 
 Comprueba que la imagen es la correcta antes de usarla:
 
@@ -103,9 +106,9 @@ selector Español/English, modo nocturno/diurno (se recuerda en
 
 ![Paso 1](docs/screenshots/paso1.png)
 
-Pulsa **Descargar imagen oficial (45 MB)** (la fuente por defecto es el mirror
-no oficial `fmctools/cmf-watch-utils`; el SHA-256 se verifica y avisa si no
-coincide) o **Examinar…** para elegir un `.bin` que ya tengas. Si la imagen es
+Pulsa **Descargar imagen oficial (45 MB)** (fuente principal: CDN oficial de
+Nothing, con respaldo en el mirror comunitario `fmctools/cmf-watch-utils`; el
+SHA-256 se verifica y avisa si no coincide) o **Examinar…** para elegir un `.bin` que ya tengas. Si la imagen es
 válida, la línea de estado muestra firmware, build, board, tamaño y hash.
 
 ### 2 · Reloj

@@ -26,13 +26,26 @@ import parcheador as P  # noqa: E402
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
 APP_VERSION = "1.0.0"
-URL_DEFECTO = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
-               "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
+# CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
+# usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
+URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
+               "1779242269230JX402_08_ATS3089C_V1.0.1.77_GPS_V6_20260418.bin")
+URL_MIRROR = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
+              "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
+
+
+def imagen_urls():
+    """Fuentes por orden: CMF_FIRMWARE_URL, CDN oficial de Nothing, mirror comunitario."""
+    override = os.environ.get("CMF_FIRMWARE_URL")
+    if override:
+        return [override]
+    return [URL_OFICIAL, URL_MIRROR]
 
 
 def imagen_url():
-    """Mirror por defecto; se puede cambiar con CMF_FIRMWARE_URL=..."""
-    return os.environ.get("CMF_FIRMWARE_URL") or URL_DEFECTO
+    return imagen_urls()[0]
+
+
 _NOMBRES_IMAGEN = (
     "JX402_w3pro_V1.0.1.77.bin",
     "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
@@ -204,29 +217,43 @@ def descargar_imagen(destino, cfg=None, progreso=None, log=print):
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
     tmp = destino.with_suffix(destino.suffix + ".parte")
-    url = imagen_url()
-    log(f"Descargando: {url}")
-    req = urllib.request.Request(url, headers={"User-Agent": "cmf-watch3pro-tools"})
-    with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
-        total = int(r.headers.get("Content-Length") or 0)
-        leido = 0
-        while True:
-            trozo = r.read(64 * 1024)
-            if not trozo:
-                break
-            f.write(trozo)
-            leido += len(trozo)
-            if progreso:
-                progreso(leido, total)
-    sha = hashlib.sha256()
-    with open(tmp, "rb") as f:
-        for bloque in iter(lambda: f.read(1024 * 1024), b""):
-            sha.update(bloque)
-    got = sha.hexdigest()
-    if esperado and got != esperado:
-        tmp.unlink(missing_ok=True)
-        raise P.ParcheadorError(f"SHA-256 no coincide: {got} != {esperado}")
-    tmp.replace(destino)
+    urls = imagen_urls()
+    leido = 0
+    errores = []
+    for url in urls:
+        log(f"Descargando: {url}")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "cmf-watch3pro-tools"})
+            with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+                total = int(r.headers.get("Content-Length") or 0)
+                leido = 0
+                while True:
+                    trozo = r.read(64 * 1024)
+                    if not trozo:
+                        break
+                    f.write(trozo)
+                    leido += len(trozo)
+                    if progreso:
+                        progreso(leido, total)
+        except Exception as exc:  # noqa: BLE001 - probar siguiente fuente
+            errores.append(f"{url}: {exc}")
+            log(f"fallo al descargar de {url}: {exc}")
+            tmp.unlink(missing_ok=True)
+            continue
+        sha = hashlib.sha256()
+        with open(tmp, "rb") as f:
+            for bloque in iter(lambda: f.read(1024 * 1024), b""):
+                sha.update(bloque)
+        got = sha.hexdigest()
+        if esperado and got != esperado:
+            errores.append(f"{url}: SHA-256 no coincide ({got})")
+            log(f"SHA-256 no coincide para {url}: {got} != {esperado}")
+            tmp.unlink(missing_ok=True)
+            continue
+        tmp.replace(destino)
+        break
+    else:
+        raise P.ParcheadorError("no se pudo descargar la imagen oficial:\n  - " + "\n  - ".join(errores))
     log(f"Descargada: {destino} ({leido:,} B), SHA-256 OK")
     return inspeccionar(destino, cfg, log=log)
 
@@ -253,7 +280,7 @@ TEXTOS = {
         "dl": "Descargar imagen oficial (45 MB)",
         "dl_working": "Descargando imagen oficial…",
         "dl_done": "Imagen descargada y verificada.",
-        "dl_src": "Fuente por defecto: mirror no oficial fmctools/cmf-watch-utils (GitHub LFS); Nothing no publica el .bin directamente. Cambia la URL con CMF_FIRMWARE_URL=... o elige un archivo local (siempre se verifica el SHA-256).",
+        "dl_src": "Fuente: CDN oficial de Nothing (enlace indexado por Nothing Archive), con respaldo en el mirror comunitario fmctools/cmf-watch-utils. Siempre se verifica el SHA-256; si falla, elige un archivo local o usa CMF_FIRMWARE_URL=...",
         "no_image": "Sin imagen seleccionada.",
         "s2": "Reloj a flashear",
         "h2": "Elige el dispositivo CMF por Bluetooth (solo necesario para flashear)",
@@ -372,7 +399,7 @@ TEXTOS = {
         "dl": "Download official image (45 MB)",
         "dl_working": "Downloading official image…",
         "dl_done": "Image downloaded and verified.",
-        "dl_src": "Default source: unofficial fmctools/cmf-watch-utils mirror (GitHub LFS); Nothing does not publish the .bin directly. Override the URL with CMF_FIRMWARE_URL=... or pick a local file (SHA-256 is always verified).",
+        "dl_src": "Source: Nothing's official CDN (link indexed by Nothing Archive), with the fmctools/cmf-watch-utils community mirror as fallback. SHA-256 is always verified; if it fails, pick a local file or use CMF_FIRMWARE_URL=...",
         "no_image": "No image selected.",
         "s2": "Watch to flash",
         "h2": "Pick the CMF device over Bluetooth (only needed to flash)",

@@ -73,13 +73,16 @@ are **not** touched.
   `pip install bleak pycryptodome`.
 - The official image `JX402_w3pro_V1.0.1.77.bin` (SHA-256
   `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). Step 1
-  downloads it (45 MB) and verifies the SHA-256 automatically. It is also on
-  Nothing Archive and in the
-  [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) dumps
-  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). That repo is an
-  **unofficial** community mirror (AGPL-3.0, not affiliated with Nothing); the
-  binary is Nothing's proprietary firmware and is not redistributed here.
-  Override the mirror with `CMF_FIRMWARE_URL=...` or pick a local file.
+  downloads it (45 MB) from **Nothing's official CDN** (a link indexed by
+  [Nothing Archive](https://nothingarchive.tech) and used by
+  [cmf-watch3pro-languages](https://github.com/chrispetrou/cmf-watch3pro-languages))
+  and verifies the SHA-256 automatically. If the CDN link fails it falls back to
+  the community
+  [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) mirror
+  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`; AGPL-3.0, not affiliated
+  with Nothing). The binary is Nothing's proprietary firmware and is not
+  redistributed here. Override the source with `CMF_FIRMWARE_URL=...` or pick a
+  local file.
 
 Check your image first:
 
@@ -102,9 +105,9 @@ Spanish/English selector, night/day mode (remembered in
 
 ![Step 1](docs/screenshots/paso1.png)
 
-Press **Download official image (45 MB)** (the default source is the unofficial
-`fmctools/cmf-watch-utils` mirror; the SHA-256 is verified and an error is shown
-if it doesn't match) or **Browse…** to pick the `.bin` you already have. Once
+Press **Download official image (45 MB)** (primary source: Nothing's official CDN,
+falling back to the `fmctools/cmf-watch-utils` community mirror; the SHA-256 is
+verified and an error is shown if it doesn't match) or **Browse…** to pick the `.bin` you already have. Once
 the image is valid the status line shows firmware, build, board, size and hash.
 
 ### 2 · Watch
