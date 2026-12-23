@@ -16,9 +16,10 @@ only with an opcode and payload verified in Gadgetbridge
 
 ## GUI
 
-The Tk assistant (`python3 parcheador/gui.py`) has a **Configurator** button in
-the header with the same settings (address, on/off times, save schedule, apply
-now) so you don't need the separate `configurador/gui.py` window.
+The Tk assistant (`python3 parcheador/gui.py`) has the **System configurator** tab
+with the settings menu, state panel, schedules and notifications.
+`configurador/gui.py` is kept only as a legacy standalone window; prefer the
+main one.
 
 ## Usage
 

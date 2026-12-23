@@ -198,6 +198,7 @@ class CmfClient:
         if secret:
             log("trying stored auth key")
             if await self._session_handshake(secret):
+                await self._after_auth()
                 return
             log("stored key rejected; doing a fresh pair")
             await self.reconnect()
@@ -208,6 +209,7 @@ class CmfClient:
         await self.reconnect()
         if not await self._session_handshake(secret):
             raise RuntimeError("authentication failed even after fresh pair + reconnect")
+        await self._after_auth()
 
     async def _fresh_pair(self):
         log("fresh pair: requesting watch secret over shell (AT GETSECRET)")
@@ -253,18 +255,22 @@ class CmfClient:
         self.key = session
         await self.send_cmd(P.AUTH_CONFIRM_REQ, bytes([P.A5]))
         await self.expect(P.AUTH_CONFIRM_REPLY)
-        await self.sync_time()
         log("authenticated (session established)")
 
     async def sync_time(self):
-        """Sincroniza hora/zona como Gadgetbridge (TIME 0xffff/0x8004) tras autenticar.
+        """Envía TIME (0xffff/0x8004) como Gadgetbridge tras autenticar.
 
-        Sin este paso el reloj ignora los ajustes y las notificaciones enviados
-        por este cliente (no devuelve acuse ni los aplica).
+        Sin este paso el reloj ignora ajustes y notificaciones. Se llama aparte
+        del handshake para que un fallo transitorio aquí no dispare un fresh pair
+        (que rotaría la authkey y rompería Gadgetbridge).
         """
-        off = -time.timezone if not time.localtime().tm_isdst else -time.altzone
-        payload = struct.pack(">ii", int(time.time()), int(off * 1000))
-        await self.send_cmd((0xffff, 0x8004), payload)
+        await self.send_cmd((0xffff, 0x8004), P.time_sync_payload())
+
+    async def _after_auth(self):
+        try:
+            await self.sync_time()
+        except Exception as e:  # noqa: BLE001 - no debe forzar re-emparejamiento
+            log(f"  aviso: no se pudo sincronizar la hora: {e}")
 
     async def get_firmware_version(self):
         await self.send_cmd(P.FIRMWARE_VERSION_GET, bytes([P.A5]))

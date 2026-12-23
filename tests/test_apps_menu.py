@@ -126,6 +126,13 @@ class TestConfiguradorAmpliado(unittest.TestCase):
         self.assertEqual(notif[6], 6)
         self.assertEqual(notif[7:13], b"Prueba")
         self.assertEqual(notif[13:], b"hola")
+        # truncado seguro en UTF-8 (sin partir caracteres) y título <= 20 B
+        notif2 = C._payload_notificacion("Configuración guardada", "é" * 100)
+        titulo_len = notif2[6]
+        self.assertLessEqual(titulo_len, 20)
+        self.assertEqual(notif2[7:7 + titulo_len].decode("utf-8"), "Configuración guard")
+        self.assertLessEqual(len(notif2) - (7 + titulo_len), 128)
+        (notif2[7 + titulo_len:]).decode("utf-8")
 
     def test_unidad_systemd(self):
         txt = C.unidad_systemd("/tmp/cfg.json")
@@ -142,12 +149,49 @@ class TestConfiguradorAmpliado(unittest.TestCase):
         enviados = []
         orig = C.enviar_ajuste
         try:
-            C.enviar_ajuste = lambda addr, aj, val, key_file=None: enviados.append((aj, val))
-            r = C.aplicar_programado(cfg, ahora=__import__("datetime").datetime(2026, 1, 1, 12, 0))
+            C.enviar_ajuste = lambda addr, aj, val, key_file=None, aviso=None: enviados.append((aj, val, aviso))
+            r = C.aplicar_programado(cfg, ahora=__import__("datetime").datetime(2026, 1, 1, 12, 0), avisar=True)
         finally:
             C.enviar_ajuste = orig
         self.assertEqual(r, {"hr-monitoring": "on", "raise-to-wake": "on"})
         self.assertEqual(len(enviados), 2)
+        self.assertTrue(all(av and av[0] == "Horario aplicado" for _a, _v, av in enviados))
+        self.assertEqual(cfg["estado"]["raise-to-wake"]["valor"], "on")
+        self.assertEqual(cfg["estado"]["hr-monitoring"]["valor"], "on")
+
+
+class TestNotificacionYEstado(unittest.TestCase):
+    def test_titulo_notificacion_corto(self):
+        n = C._payload_notificacion("Ajuste guardado", "x")
+        tl = n[6]
+        self.assertLessEqual(tl, 20)
+        self.assertEqual(n[7:7 + tl], b"Ajuste guardado")
+
+    def test_recortar_utf8_no_parte_caracteres(self):
+        for n in range(0, 30):
+            sal = C._recortar_utf8("áéíóúüñ", n)
+            self.assertLessEqual(len(sal), n)
+            sal.decode("utf-8")  # no debe lanzar
+
+    def test_registrar_estado(self):
+        cfg = {}
+        C.registrar_estado(cfg, "raise-to-wake", "on")
+        self.assertEqual(cfg["estado"]["raise-to-wake"]["valor"], "on")
+        C.registrar_estado(cfg, "heart-alerts", "on", {"low": 45})
+        self.assertEqual(cfg["estado"]["heart-alerts"]["params"], {"low": 45})
+
+    def test_time_sync_payload(self):
+        try:
+            sys.path.insert(0, str(RAIZ / "tools"))
+            import cmf_ble
+        except Exception as exc:  # sin pycryptodome en este entorno
+            self.skipTest(f"cmf_ble no importable: {exc}")
+        from datetime import datetime, timedelta, timezone
+        dt = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone(timedelta(hours=1)))
+        p = cmf_ble.time_sync_payload(dt)
+        self.assertEqual(len(p), 8)
+        self.assertEqual(int.from_bytes(p[:4], "big"), int(dt.timestamp()))
+        self.assertEqual(int.from_bytes(p[4:], "big", signed=True), 3600000)
 
 
 if __name__ == "__main__":

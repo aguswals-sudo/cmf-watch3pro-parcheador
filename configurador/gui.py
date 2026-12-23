@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""GUI del configurador del CMF Watch 3 Pro (Tkinter, stdlib).
+"""LEGACY: ventana Tk antigua del configurador (4 botones, sin notificaciones ni
+estado). Usa la ventana principal `parcheador/gui.py` -> vista Configurador.
+
+GUI del configurador del CMF Watch 3 Pro (Tkinter, stdlib).
 
 Permite guardar el horario de «Activar pantalla al levantar» y aplicarlo al
 reloj ahora mismo por BLE (en un hilo aparte para no congelar la ventana).

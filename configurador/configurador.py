@@ -208,10 +208,18 @@ def _payload(ajuste: str, valor: str, params=None) -> bytes:
     return info["payload"](valor, p)
 
 
+def _recortar_utf8(texto: str, max_bytes: int) -> bytes:
+    """Codifica en UTF-8 sin partir un carácter por la mitad."""
+    datos = texto.encode("utf-8")
+    if len(datos) <= max_bytes:
+        return datos
+    return datos[:max_bytes].decode("utf-8", "ignore").encode("utf-8")
+
+
 def _payload_notificacion(titulo: str, cuerpo: str, icono: int = 0) -> bytes:
     """Payload de APP_NOTIFICATION (0x0065/0x0001) como Gadgetbridge."""
-    tb = titulo.encode("utf-8")[:20]
-    bb = cuerpo.encode("utf-8")[:128]
+    tb = _recortar_utf8(titulo, 20)
+    bb = _recortar_utf8(cuerpo, 128)
     return (bytes([icono & 0xFF, 0x00]) + int(time.time()).to_bytes(4, "big")
             + bytes([len(tb)]) + tb + bb)
 
@@ -348,7 +356,7 @@ def horario_de(cfg: dict, ajuste: str):
     return parse_hora(prog["on"]), parse_hora(prog["off"])
 
 
-def aplicar_programado(cfg: dict, ahora=None, key_file=None, ajuste=None):
+def aplicar_programado(cfg: dict, ahora=None, key_file=None, ajuste=None, avisar=False):
     """Manda el/los ajuste(s) según su horario y la hora actual (o `ahora`).
 
     Con `ajuste=None` aplica todos los que tengan horario guardado (o el campo
@@ -372,7 +380,12 @@ def aplicar_programado(cfg: dict, ahora=None, key_file=None, ajuste=None):
             continue
         on_at, off_at = horario_de(cfg, nombre)
         valor = "on" if estado_programado(ahora_dt.time(), on_at, off_at) else "off"
-        enviar_ajuste(address, nombre, valor, key_file)
+        aviso = None
+        if avisar:
+            etiqueta = AJUSTES.get(nombre, {}).get("label", nombre)
+            aviso = ("Horario aplicado", f"{etiqueta}: {valor}")
+        enviar_ajuste(address, nombre, valor, key_file, aviso=aviso)
+        registrar_estado(cfg, nombre, valor)
         resultados[nombre] = valor
     if len(resultados) == 1:
         return next(iter(resultados.values()))
@@ -386,7 +399,11 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
         raise ValueError("no hay horarios guardados en la configuración")
     log(f"[{time.strftime('%H:%M:%S')}] configurador: {len(sched)} horario(s)")
     try:
-        aplicar_programado(cfg, key_file=key_file)
+        aplicar_programado(cfg, key_file=key_file, avisar=True)
+        try:
+            guardar_config(cfg)
+        except Exception:
+            pass
         _notificar("CMF Watch: horarios aplicados al arrancar")
     except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
         log(f"error aplicando al arrancar: {exc}")
@@ -406,7 +423,11 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
         log(f"próximo cambio: {nombre} -> {estado and 'on' or 'off'} a las {cuando.strftime('%Y-%m-%d %H:%M')}")
         dormir(segundos)
         try:
-            valor = aplicar_programado(cfg, key_file=key_file, ajuste=nombre)
+            valor = aplicar_programado(cfg, key_file=key_file, ajuste=nombre, avisar=True)
+            try:
+                guardar_config(cfg)
+            except Exception:
+                pass
             log(f"aplicado: {nombre} -> {valor}")
             _notificar(f"CMF Watch: {nombre} -> {valor}")
         except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
@@ -530,10 +551,9 @@ def main(argv=None) -> int:
             except ValueError:
                 print(f"error: --param {k} debe ser entero", file=sys.stderr)
                 return 2
+        enviar_ajuste(address, args.ajuste, args.valor, key_file, params or None)
         if params:
             cfg.setdefault("params", {})[args.ajuste] = params
-            guardar_config(cfg, ruta_cfg)
-        enviar_ajuste(address, args.ajuste, args.valor, key_file, params or None)
         registrar_estado(cfg, args.ajuste, args.valor, params)
         cfg["address"] = address
         try:
@@ -591,6 +611,10 @@ def main(argv=None) -> int:
         cfg["address"] = address
     if args.cmd == "apply":
         valor = aplicar_programado(cfg, key_file=key_file)
+        try:
+            guardar_config(cfg, ruta_cfg)
+        except Exception:
+            pass
         print(f"aplicado: {valor}")
         return 0
 

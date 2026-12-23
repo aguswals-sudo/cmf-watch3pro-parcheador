@@ -60,6 +60,16 @@ PLAINTEXT = {AUTH_PAIR_REQUEST, AUTH_PAIR_REPLY, FW_CHUNK_WRITE,
              (0xffff, 0x905f), (0xffff, 0x9064)}  # + agps/watchface writes
 
 
+def time_sync_payload(now=None) -> bytes:
+    """Payload de TIME (0xffff, 0x8004): [unix u32 BE, offset zona ms i32 BE]."""
+    from datetime import datetime
+    dt = now or datetime.now().astimezone()
+    if dt.tzinfo is None:
+        dt = dt.astimezone()
+    return struct.pack(">ii", int(dt.timestamp()),
+                       int(dt.utcoffset().total_seconds() * 1000))
+
+
 def crc32_le(data: bytes) -> bytes:
     return struct.pack("<I", zlib.crc32(data) & 0xffffffff)
 

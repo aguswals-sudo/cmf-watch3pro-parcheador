@@ -28,7 +28,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.6"
+APP_VERSION = "1.0.7"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
@@ -385,7 +385,7 @@ TEXTOS = {
         "wi_ok": "conectado",
         "wi_hint": "El reloj no expone lectura BLE de todos los ajustes: se muestra la versión de firmware y los últimos valores aplicados desde este PC.",
         "wi_ok_log": "Estado leído: firmware {fw}",
-        "notif_save_title": "Configuración guardada",
+        "notif_save_title": "Ajuste guardado",
         "notif_set_title": "Ajuste aplicado",
         "notif_sent": "Aviso enviado al reloj.",
         "sending": "Enviando…",
