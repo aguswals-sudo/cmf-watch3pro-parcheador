@@ -669,11 +669,21 @@ def lanzar_gui():
                                width=9, font=(FONT, 9), style="Header.TCombobox")
         lang_cb.pack(side="left", padx=(0, 8))
         lang_cb.bind("<<ComboboxSelected>>", lambda e: cambiar_idioma(v_lang.get()))
-        tema_btn = tk.Button(hctl, text="☀" if estado["tema"] == "oscuro" else "☾",
-                             command=cambiar_tema, font=("Noto Sans Symbols", 14), relief="flat", bd=0, padx=9, pady=2,
-                             cursor="hand2", bg="#22252c", fg="#ffffff", activebackground="#333843",
-                             activeforeground="#ffffff", highlightthickness=0)
-        tema_btn.pack(side="left")
+        tema_btn = tk.Canvas(hctl, width=36, height=30, bg="#22252c", highlightthickness=0,
+                             cursor="hand2")
+        if estado["tema"] == "oscuro":
+            # sol: círculo + rayos
+            tema_btn.create_oval(12, 9, 24, 21, fill="#ffd166", outline="")
+            for (x1, y1, x2, y2) in ((18, 3, 18, 7), (18, 23, 18, 27), (8, 15, 12, 15),
+                                     (24, 15, 28, 15), (11, 8, 13, 10), (23, 20, 25, 22),
+                                     (23, 10, 25, 8), (11, 22, 13, 20)):
+                tema_btn.create_line(x1, y1, x2, y2, fill="#ffd166", width=2)
+        else:
+            # luna: círculo recortado
+            tema_btn.create_oval(9, 6, 25, 22, fill="#ffffff", outline="")
+            tema_btn.create_oval(14, 4, 30, 20, fill="#22252c", outline="")
+        tema_btn.bind("<Button-1>", lambda e: cambiar_tema())
+        tema_btn.pack(side="left", ipady=6)
 
         def _tip(ev):
             tl = tk.Toplevel(root)
