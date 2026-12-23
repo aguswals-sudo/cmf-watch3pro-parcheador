@@ -208,6 +208,23 @@ def _payload(ajuste: str, valor: str, params=None) -> bytes:
     return info["payload"](valor, p)
 
 
+def _payload_notificacion(titulo: str, cuerpo: str, icono: int = 0) -> bytes:
+    """Payload de APP_NOTIFICATION (0x0065/0x0001) como Gadgetbridge."""
+    tb = titulo.encode("utf-8")[:20]
+    bb = cuerpo.encode("utf-8")[:128]
+    return (bytes([icono & 0xFF, 0x00]) + int(time.time()).to_bytes(4, "big")
+            + bytes([len(tb)]) + tb + bb)
+
+
+def registrar_estado(cfg: dict, ajuste: str, valor: str, params=None) -> None:
+    """Guarda en la config local el último valor aplicado desde este PC."""
+    est = cfg.setdefault("estado", {})
+    entrada = {"valor": valor, "cuando": datetime.now().isoformat(timespec="seconds")}
+    if params:
+        entrada["params"] = {k: int(v) for k, v in params.items()}
+    est[ajuste] = entrada
+
+
 def codificar_alarma(hh: int, mm: int, enabled: bool = True, repeticion: int = 0x7F,
                      etiqueta: str = "", indice: int = 0) -> bytes:
     """Codifica una alarma de 40 bytes como Gadgetbridge (CmfWatchProSupport.onSetAlarms)."""
@@ -233,7 +250,7 @@ def codificar_alarmas(horas, repeticion: int = 0x7F, enabled: bool = True) -> by
     return out
 
 
-async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None, params=None) -> None:
+async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None, params=None, aviso=None) -> None:
     import cmf_client
 
     if key_file:
@@ -250,13 +267,56 @@ async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None, pa
             await client.expect(cmd, timeout=1.5)
         except (asyncio.TimeoutError, TimeoutError):
             pass
-        await asyncio.sleep(0.5)
+        if aviso:
+            titulo, cuerpo = aviso
+            await client.send_cmd((0x0065, 0x0001), _payload_notificacion(titulo, cuerpo))
+            await asyncio.sleep(0.6)
+        else:
+            await asyncio.sleep(0.5)
     finally:
         await client.disconnect()
 
 
-def enviar_ajuste(address: str, ajuste: str, valor: str, key_file=None, params=None) -> None:
-    asyncio.run(_enviar_async(address, ajuste, valor, key_file, params))
+def enviar_ajuste(address: str, ajuste: str, valor: str, key_file=None, params=None, aviso=None) -> None:
+    asyncio.run(_enviar_async(address, ajuste, valor, key_file, params, aviso))
+
+
+async def _notificar_async(address: str, titulo: str, cuerpo: str, key_file=None) -> None:
+    import cmf_client
+    if key_file:
+        cmf_client.AUTHKEY_FILE = str(key_file)
+    client = cmf_client.CmfClient(address)
+    await client.connect()
+    try:
+        await client.authenticate()
+        await client.send_cmd((0x0065, 0x0001), _payload_notificacion(titulo, cuerpo))
+        await asyncio.sleep(0.6)
+    finally:
+        await client.disconnect()
+
+
+def enviar_notificacion(address: str, titulo: str, cuerpo: str, key_file=None) -> None:
+    asyncio.run(_notificar_async(address, titulo, cuerpo, key_file))
+
+
+async def _leer_estado_async(address: str, key_file=None) -> dict:
+    """Conecta, autentica y devuelve lo que el reloj sí expone por BLE."""
+    import cmf_client
+    if key_file:
+        cmf_client.AUTHKEY_FILE = str(key_file)
+    client = cmf_client.CmfClient(address)
+    await client.connect()
+    try:
+        await client.authenticate()
+        firmware = await client.get_firmware_version()
+        return {"address": address, "firmware": firmware,
+                "hora": datetime.now().isoformat(timespec="seconds")}
+    finally:
+        await client.disconnect()
+
+
+def leer_estado(address: str, key_file=None) -> dict:
+    return asyncio.run(_leer_estado_async(address, key_file))
 
 
 async def _enviar_cmd_async(address: str, cmd, payload: bytes, key_file=None) -> None:
@@ -474,6 +534,12 @@ def main(argv=None) -> int:
             cfg.setdefault("params", {})[args.ajuste] = params
             guardar_config(cfg, ruta_cfg)
         enviar_ajuste(address, args.ajuste, args.valor, key_file, params or None)
+        registrar_estado(cfg, args.ajuste, args.valor, params)
+        cfg["address"] = address
+        try:
+            guardar_config(cfg, ruta_cfg)
+        except Exception:
+            pass
         print(f"{args.ajuste} -> {args.valor} (enviado)")
         return 0
 

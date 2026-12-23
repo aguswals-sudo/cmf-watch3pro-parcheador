@@ -28,7 +28,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
@@ -378,6 +378,15 @@ TEXTOS = {
         "upd_confirm": "Hay versión nueva: {v} (tienes {actual}).\\n¿Descargarla e instalarla ahora?",
         "upd_done": "Actualizado a {v} ({n} archivos); reiniciando…",
         "upd_done_restart": "Actualizado a {v}. La ventana se reiniciará ahora.",
+        "wi_btn": "Leer estado",
+        "wi_title": "Estado del reloj",
+        "wi_ok": "conectado",
+        "wi_hint": "El reloj no expone lectura BLE de todos los ajustes: se muestra la versión de firmware y los últimos valores aplicados desde este PC.",
+        "wi_ok_log": "Estado leído: firmware {fw}",
+        "notif_save_title": "Configuración guardada",
+        "notif_set_title": "Ajuste aplicado",
+        "notif_sent": "Aviso enviado al reloj.",
+        "sending": "Enviando…",
         "s7": "Mensajes",
         "ready": "Listo.",
         "night": "Modo nocturno / diurno",
@@ -521,6 +530,15 @@ TEXTOS = {
         "upd_confirm": "New version available: {v} (you have {actual}).\\nDownload and install it now?",
         "upd_done": "Updated to {v} ({n} files); restarting…",
         "upd_done_restart": "Updated to {v}. The window will restart now.",
+        "wi_btn": "Read state",
+        "wi_title": "Watch state",
+        "wi_ok": "connected",
+        "wi_hint": "The watch does not expose BLE readback for every setting: firmware version and the last values applied from this PC are shown.",
+        "wi_ok_log": "State read: firmware {fw}",
+        "notif_save_title": "Settings saved",
+        "notif_set_title": "Setting applied",
+        "notif_sent": "Notification sent to the watch.",
+        "sending": "Sending…",
         "s7": "Messages",
         "ready": "Ready.",
         "night": "Night / day mode",
@@ -732,7 +750,7 @@ def lanzar_gui():
         "cmp": None, "historial": [],
         "prog": {"mode": "none", "val": 0, "text": ""},
         "cfg_sel": "raise-to-wake", "cfg_addr_val": "",
-        "profiles": {}, "log_saved": False, "cfg_open": set(),
+        "profiles": {}, "log_saved": False, "cfg_open": set(), "watch_info": None,
     }
     datos = {"cfg": cfg, "blob_info": None}
     widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
@@ -1400,6 +1418,21 @@ def lanzar_gui():
             CFG.guardar_config(c)
             set_estado(t("cfg_saved"), "OK")
             log(f"horario guardado: {ajuste} on {on} / off {off}")
+            addr_n = (v_addr or estado["device"] or "").strip()
+            if "(" in addr_n and addr_n.endswith(")"):
+                addr_n = addr_n[addr_n.rfind("(") + 1:-1]
+            if addr_n:
+                etiqueta = t("cfg_name_" + ajuste.replace("-", "_")).replace("_", " ")
+                cuerpo = f"{etiqueta}: {on} - {off}"
+
+                def nwork():
+                    CFG.enviar_notificacion(addr_n, t("notif_save_title"), cuerpo)
+                    return cuerpo
+
+                def ndone(_):
+                    log(t("notif_sent"))
+
+                run_bg(nwork, ndone, "sending")
         except Exception as exc:  # noqa: BLE001
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
@@ -1416,7 +1449,7 @@ def lanzar_gui():
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
 
-    def cfg_enviar(ajuste, valor=None, params=None):
+    def cfg_leer_estado():
         if CFG is None:
             log(t("ble_unavailable"))
             return
@@ -1430,14 +1463,46 @@ def lanzar_gui():
         estado["cfg_addr_val"] = v_addr
 
         def work():
+            return CFG.leer_estado(v_addr)
+
+        def done(r):
+            estado["watch_info"] = r
+            log(t("wi_ok_log", fw=r.get("firmware", "?")))
+            set_estado(t("wi_ok"), "OK")
+            construir()
+
+        run_bg(work, done)
+
+    def cfg_enviar(ajuste, valor=None, params=None):
+        if CFG is None:
+            log(t("ble_unavailable"))
+            return
+        v_addr = (widgets["cfg_addr"].get().strip() if widgets.get("cfg_addr") else "") or estado["device"]
+        if "(" in v_addr and v_addr.endswith(")"):
+            v_addr = v_addr[v_addr.rfind("(") + 1:-1]
+        if not v_addr:
+            set_estado(t("error"), "ACCENT")
+            log(t("log_error") + t("cfg_missing_addr"))
+            return
+        estado["cfg_addr_val"] = v_addr
+
+        etiqueta = t("cfg_name_" + ajuste.replace("-", "_")).replace("_", " ")
+
+        def work():
             c = CFG.cargar_config()
             c["address"] = v_addr
             if valor is None:
                 return CFG.aplicar_programado(c, ajuste=ajuste)
             if params:
                 c.setdefault("params", {})[ajuste] = params
-                CFG.guardar_config(c)
-            CFG.enviar_ajuste(v_addr, ajuste, valor, params=params)
+            cuerpo = f"{etiqueta}: {valor}"
+            if params:
+                cuerpo += " (" + ", ".join(f"{k}={v}" for k, v in params.items()) + ")"
+            CFG.enviar_ajuste(v_addr, ajuste, valor, params=params,
+                              aviso=(t("notif_set_title"), cuerpo))
+            CFG.registrar_estado(c, ajuste, valor, params)
+            c["address"] = v_addr
+            CFG.guardar_config(c)
             return valor
 
         def done(r):
@@ -1637,7 +1702,34 @@ def lanzar_gui():
             if estado["devices"] and not estado.get("cfg_dev_sel"):
                 v_cdev.set(estado["devices"][0][0])
                 elegir_dev()
+            flat_button(drow, t("wi_btn"), cfg_leer_estado, small=True).pack(side="left", padx=(8, 0))
             flat_button(drow, t("cfg_unit"), cfg_systemd, small=True).pack(side="right")
+
+            wi = estado.get("watch_info")
+            if wi:
+                wbox = tk.Frame(b6, bg=pal("CHIP_BG"))
+                wbox.pack(fill="x", pady=(0, 8))
+                tk.Label(wbox, text=f"● {t('wi_title')}: {wi.get('firmware', '?')} · {wi.get('address', '')} · {t('wi_ok')}",
+                         bg=pal("CHIP_BG"), fg=INK, font=(FONT, 10, "bold"), anchor="w",
+                         padx=10, pady=4).pack(fill="x")
+                est_local = ccfg.get("estado") or {}
+                scheds = ccfg.get("schedules") or {}
+                resumen = []
+                for nombre in nombres:
+                    nm = t("cfg_name_" + nombre.replace("-", "_")).replace("_", " ")
+                    val = (est_local.get(nombre) or {}).get("valor", "—")
+                    sc = scheds.get(nombre)
+                    extra = f" [{sc.get('on')}–{sc.get('off')}]" if sc else ""
+                    resumen.append(f"{nm}: {val}{extra}")
+                cols = 2
+                gridw = tk.Frame(wbox, bg=pal("CHIP_BG"))
+                gridw.pack(fill="x", padx=10, pady=(0, 4))
+                for i, linea in enumerate(resumen):
+                    tk.Label(gridw, text="· " + linea, bg=pal("CHIP_BG"), fg=INK,
+                             font=(FONT, 9), anchor="w").grid(row=i // cols, column=i % cols, sticky="w", padx=(0, 18), pady=1)
+                tk.Label(wbox, text=t("wi_hint"), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                         font=(FONT, 8), anchor="w", justify="left", wraplength=850,
+                         padx=10, pady=2).pack(fill="x")
 
             # --- cuerpo: barra lateral de ajustes + panel de detalle ------------
             body = tk.Frame(b6, bg=CARD)

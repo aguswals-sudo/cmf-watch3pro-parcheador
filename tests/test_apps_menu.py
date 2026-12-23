@@ -121,6 +121,11 @@ class TestConfiguradorAmpliado(unittest.TestCase):
         self.assertEqual(int.from_bytes(al[:4], "big"), 7 * 3600 + 30 * 60)
         self.assertEqual(al[4:8], bytes([0, 1, 0x7F, 0xFF]))
         self.assertEqual(len(C.codificar_alarmas(["07:30", "23:00"])), 80)
+        notif = C._payload_notificacion("Prueba", "hola")
+        self.assertEqual(notif[:2], b"\x00\x00")
+        self.assertEqual(notif[6], 6)
+        self.assertEqual(notif[7:13], b"Prueba")
+        self.assertEqual(notif[13:], b"hola")
 
     def test_unidad_systemd(self):
         txt = C.unidad_systemd("/tmp/cfg.json")
