@@ -88,3 +88,9 @@ the "always with the phone" alternative, out of scope for this repo.
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+Settings in the catalogue: `raise-to-wake`, `hr-monitoring`, `spo2-monitoring`,
+`stress-monitoring`, `dnd`, `time-format` (24h/12h), `length-unit`
+(metric/imperial), `temp-unit` (celsius/fahrenheit) and `find-watch` (one-shot).
+Schedules accept several settings at once (the daemon applies each transition);
+`find-watch` is not schedulable.

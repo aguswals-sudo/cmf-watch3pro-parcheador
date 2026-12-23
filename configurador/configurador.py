@@ -34,9 +34,63 @@ AJUSTES = {
         "cmd": (0x0062, 0x0001),
         "desc": "Activar pantalla al levantar la muñeca (WAKE_ON_WRIST_RAISE)",
         "valores": ("on", "off"),
+        "payload": lambda v: bytes([1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "hr-monitoring": {
+        "cmd": (0x009b, 0x0001),
+        "desc": "Monitorización continua de frecuencia cardiaca (tipo 1)",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([0x01, 1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "spo2-monitoring": {
+        "cmd": (0x009b, 0x0001),
+        "desc": "Monitorización continua de SpO2 (tipo 2)",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([0x02, 1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "stress-monitoring": {
+        "cmd": (0x009b, 0x0001),
+        "desc": "Monitorización continua de estrés (tipo 4)",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([0x04, 1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "dnd": {
+        "cmd": (0x0099, 0x0001),
+        "desc": "No molestar (DO_NOT_DISTURB)",
+        "valores": ("on", "off"),
+        "payload": lambda v: bytes([1 if v == "on" else 0]),
+        "programable": True,
+    },
+    "time-format": {
+        "cmd": (0x005f, 0x0001),
+        "desc": "Formato de hora (24h o 12h)",
+        "valores": ("24h", "12h"),
+        "payload": lambda v: bytes([0 if v == "24h" else 1]),
+    },
+    "length-unit": {
+        "cmd": (0xffff, 0x9067),
+        "desc": "Unidad de distancia (métrico o imperial)",
+        "valores": ("metric", "imperial"),
+        "payload": lambda v: bytes([0x01, 0 if v == "metric" else 1]),
+    },
+    "temp-unit": {
+        "cmd": (0xffff, 0x9068),
+        "desc": "Unidad de temperatura (°C o °F)",
+        "valores": ("celsius", "fahrenheit"),
+        "payload": lambda v: bytes([0x01, 0 if v == "celsius" else 1]),
+    },
+    "find-watch": {
+        "cmd": (0x005d, 0x0001),
+        "desc": "Hace vibrar el reloj para encontrarlo",
+        "valores": ("ring",),
+        "payload": lambda v: b"",
+        "programable": False,
     },
 }
-
 
 # ---------------------------------------------------------------------------
 # Horarios y configuración (stdlib, testeable sin reloj)
@@ -102,9 +156,10 @@ def proxima_transicion(ahora: datetime, on_at: dtime, off_at: dtime):
 def _payload(ajuste: str, valor: str) -> bytes:
     if ajuste not in AJUSTES:
         raise ValueError(f"ajuste desconocido: {ajuste}")
-    if valor not in AJUSTES[ajuste]["valores"]:
+    info = AJUSTES[ajuste]
+    if valor not in info["valores"]:
         raise ValueError(f"valor inválido para {ajuste}: {valor}")
-    return bytes([0x01 if valor == "on" else 0x00])
+    return info["payload"](valor)
 
 
 async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None) -> None:
@@ -140,38 +195,66 @@ def horario_de(cfg: dict, ajuste: str):
     return parse_hora(prog["on"]), parse_hora(prog["off"])
 
 
-def aplicar_programado(cfg: dict, ahora=None, key_file=None) -> str:
-    """Manda el ajuste según el horario y la hora actual (o `ahora`)."""
-    ajuste = cfg.get("ajuste", "raise-to-wake")
+def aplicar_programado(cfg: dict, ahora=None, key_file=None, ajuste=None):
+    """Manda el/los ajuste(s) según su horario y la hora actual (o `ahora`).
+
+    Con `ajuste=None` aplica todos los que tengan horario guardado (o el campo
+    antiguo `ajuste` si no hay `schedules`). Devuelve el valor si es uno solo,
+    o un dict {ajuste: valor} si son varios.
+    """
     address = cfg.get("address")
     if not address:
         raise ValueError("falta 'address' en la configuración")
-    on_at, off_at = horario_de(cfg, ajuste)
+    sched = cfg.get("schedules") or {}
+    if ajuste:
+        nombres = [ajuste]
+    elif sched:
+        nombres = sorted(sched)
+    else:
+        nombres = [cfg.get("ajuste", "raise-to-wake")]
     ahora_dt = ahora or datetime.now()
-    valor = "on" if estado_programado(ahora_dt.time(), on_at, off_at) else "off"
-    enviar_ajuste(address, ajuste, valor, key_file)
-    return valor
+    resultados = {}
+    for nombre in nombres:
+        if AJUSTES.get(nombre, {}).get("programable") is False:
+            continue
+        on_at, off_at = horario_de(cfg, nombre)
+        valor = "on" if estado_programado(ahora_dt.time(), on_at, off_at) else "off"
+        enviar_ajuste(address, nombre, valor, key_file)
+        resultados[nombre] = valor
+    if len(resultados) == 1:
+        return next(iter(resultados.values()))
+    return resultados
 
 
 def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) -> None:
-    """Bucle del daemon: aplica ahora y luego en cada transición."""
-    ajuste = cfg.get("ajuste", "raise-to-wake")
-    on_at, off_at = horario_de(cfg, ajuste)
-    log(f"[{time.strftime('%H:%M:%S')}] configurador: {ajuste} on {formatea_hora(on_at)} / off {formatea_hora(off_at)}")
+    """Bucle del daemon: aplica los horarios ahora y en cada transición."""
+    sched = cfg.get("schedules") or {}
+    if not sched:
+        raise ValueError("no hay horarios guardados en la configuración")
+    log(f"[{time.strftime('%H:%M:%S')}] configurador: {len(sched)} horario(s)")
     try:
         aplicar_programado(cfg, key_file=key_file)
     except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
         log(f"error aplicando al arrancar: {exc}")
     while True:
-        cuando, estado = proxima_transicion(datetime.now(), on_at, off_at)
+        ahora = datetime.now()
+        proximos = []
+        for nombre in sorted(sched):
+            if AJUSTES.get(nombre, {}).get("programable") is False:
+                continue
+            on_at, off_at = horario_de(cfg, nombre)
+            cuando, estado = proxima_transicion(ahora, on_at, off_at)
+            proximos.append((cuando, nombre, estado))
+        if not proximos:
+            raise ValueError("no hay ajustes programables con horario")
+        cuando, nombre, estado = min(proximos, key=lambda x: x[0])
         segundos = max(1.0, (cuando - datetime.now()).total_seconds())
-        log(f"próximo cambio: {estado and 'on' or 'off'} a las {cuando.strftime('%Y-%m-%d %H:%M')}")
+        log(f"próximo cambio: {nombre} -> {estado and 'on' or 'off'} a las {cuando.strftime('%Y-%m-%d %H:%M')}")
         dormir(segundos)
         try:
-            aplicar_programado(cfg, key_file=key_file)
+            aplicar_programado(cfg, key_file=key_file, ajuste=nombre)
         except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
-            log(f"error aplicando: {exc}")
-
+            log(f"error aplicando {nombre}: {exc}")
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -187,7 +270,7 @@ def main(argv=None) -> int:
 
     sp = sub.add_parser("set", help="manda un ajuste al reloj ahora")
     sp.add_argument("ajuste", choices=sorted(AJUSTES))
-    sp.add_argument("valor", choices=["on", "off"])
+    sp.add_argument("valor", choices=sorted({v for info in AJUSTES.values() for v in info["valores"]}))
     sp.add_argument("--address", dest="sub_address", help="dirección BLE del reloj")
     sp.add_argument("--key-file", dest="sub_key_file", help="ruta de authkey.hex")
 
@@ -230,6 +313,9 @@ def main(argv=None) -> int:
         if not args.on or not args.off:
             print("error: 'schedule set' necesita --on HH:MM y --off HH:MM", file=sys.stderr)
             return 2
+        if AJUSTES[args.ajuste].get("programable") is False:
+            print(f"error: {args.ajuste} no se puede programar", file=sys.stderr)
+            return 2
         on_at, off_at = parse_hora(args.on), parse_hora(args.off)
         if on_at == off_at:
             print("error: --on y --off no pueden ser iguales", file=sys.stderr)
@@ -247,7 +333,7 @@ def main(argv=None) -> int:
         cfg["address"] = address
     if args.cmd == "apply":
         valor = aplicar_programado(cfg, key_file=key_file)
-        print(f"aplicado: {cfg.get('ajuste', 'raise-to-wake')} -> {valor}")
+        print(f"aplicado: {valor}")
         return 0
 
     esperar_y_aplicar(cfg, key_file=key_file)

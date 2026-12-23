@@ -90,3 +90,9 @@ pero queda fuera de este repo.
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+Ajustes del catálogo: `raise-to-wake`, `hr-monitoring`, `spo2-monitoring`,
+`stress-monitoring`, `dnd`, `time-format` (24h/12h), `length-unit`
+(metric/imperial), `temp-unit` (celsius/fahrenheit) y `find-watch` (puntual).
+Los horarios admiten varios ajustes a la vez (el daemon aplica cada transición);
+`find-watch` no se puede programar.

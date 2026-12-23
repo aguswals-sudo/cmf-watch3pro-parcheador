@@ -296,8 +296,11 @@ TEXTOS = {
         "flash_no_dev": "Elige un reloj en el paso 2 (o pulsa Buscar relojes).",
         "flash_confirm": "¿Flashear el reloj ahora?\n\nReloj: {dev}\nImagen: {img}\n\nSi se corta a medias puede quedar inutilizable hasta reflashear la oficial.",
         "s6": "Configurador del reloj",
-        "h6": "Ajustes en vivo por Bluetooth (Raise to wake y horario)",
+        "h6": "Ajustes en vivo por Bluetooth: activar/desactivar y programar",
         "cfg_addr": "Dirección BLE:",
+        "cfg_setting": "Ajuste:",
+        "cfg_value": "Valor:",
+        "cfg_send": "Enviar",
         "cfg_on": "Encender (HH:MM):",
         "cfg_off": "Apagar (HH:MM):",
         "cfg_save": "Guardar horario",
@@ -398,8 +401,11 @@ TEXTOS = {
         "flash_no_dev": "Pick a watch in step 2 (or press Scan for watches).",
         "flash_confirm": "Flash the watch now?\n\nWatch: {dev}\nImage: {img}\n\nIf interrupted it may become unusable until reflashed with the official image.",
         "s6": "Watch configurator",
-        "h6": "Live Bluetooth settings (Raise to wake and schedule)",
+        "h6": "Live Bluetooth settings: toggle and schedule",
         "cfg_addr": "BLE address:",
+        "cfg_setting": "Setting:",
+        "cfg_value": "Value:",
+        "cfg_send": "Send",
         "cfg_on": "Turn on (HH:MM):",
         "cfg_off": "Turn off (HH:MM):",
         "cfg_save": "Save schedule",
@@ -576,6 +582,7 @@ def lanzar_gui():
         "device": "", "devices": [],
         "cmp": None, "historial": [],
         "prog": {"mode": "none", "val": 0, "text": ""},
+        "cfg_sel": "raise-to-wake", "cfg_addr_val": "",
     }
     datos = {"cfg": cfg, "blob_info": None}
     widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
@@ -1108,7 +1115,7 @@ def lanzar_gui():
         construir()
 
     # -------- configurador (usa configurador/configurador.py) ---------------
-    def cfg_guardar_horario():
+    def cfg_guardar_horario(ajuste):
         if CFG is None:
             return
         v_addr = widgets["cfg_addr"].get().strip() if widgets.get("cfg_addr") else ""
@@ -1120,17 +1127,19 @@ def lanzar_gui():
             off = CFG.formatea_hora(CFG.parse_hora(v_off))
             if on == off:
                 raise ValueError("on == off")
-            c.setdefault("schedules", {})["raise-to-wake"] = {"on": on, "off": off}
-            c["ajuste"] = "raise-to-wake"
+            c.setdefault("schedules", {})[ajuste] = {"on": on, "off": off}
+            c["ajuste"] = ajuste
             if v_addr:
                 c["address"] = v_addr
+                estado["cfg_addr_val"] = v_addr
             CFG.guardar_config(c)
             set_estado(t("cfg_saved"), "OK")
+            log(f"horario guardado: {ajuste} on {on} / off {off}")
         except Exception as exc:  # noqa: BLE001
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
 
-    def cfg_enviar(valor=None):
+    def cfg_enviar(ajuste, valor=None):
         if CFG is None:
             log(t("ble_unavailable"))
             return
@@ -1141,18 +1150,20 @@ def lanzar_gui():
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + t("cfg_missing_addr"))
             return
+        estado["cfg_addr_val"] = v_addr
 
         def work():
             c = CFG.cargar_config()
             c["address"] = v_addr
             if valor is None:
-                return CFG.aplicar_programado(c)
-            CFG.enviar_ajuste(v_addr, "raise-to-wake", valor)
+                return CFG.aplicar_programado(c, ajuste=ajuste)
+            CFG.enviar_ajuste(v_addr, ajuste, valor)
             return valor
 
         def done(r):
-            set_estado(t("log_cfg_ok", ajuste="raise-to-wake", valor=r), "OK")
-            log(t("log_cfg_ok", ajuste="raise-to-wake", valor=r))
+            txt = f"{ajuste} -> {r}"
+            set_estado(t("log_cfg_ok", ajuste=ajuste, valor=r), "OK")
+            log(t("log_cfg_ok", ajuste=ajuste, valor=r))
 
         run_bg(work, done, "working")
 
@@ -1306,25 +1317,65 @@ def lanzar_gui():
         if estado["vista"] == "config":
             b6 = card(outer, None, t("s6"), t("h6"))
             ccfg = CFG.cargar_config() if CFG is not None else {}
-            prog = (ccfg.get("schedules") or {}).get("raise-to-wake", {})
+            nombres = list(CFG.AJUSTES) if CFG is not None else ["raise-to-wake"]
+            if estado.get("cfg_sel") not in nombres:
+                estado["cfg_sel"] = nombres[0]
+            sel = estado["cfg_sel"]
+            info = CFG.AJUSTES[sel] if CFG is not None else {"desc": "", "valores": ("on", "off"), "programable": True}
+
+            top = tk.Frame(b6, bg=CARD)
+            top.pack(fill="x", pady=(0, 8))
+            tk.Label(top, text=t("cfg_setting"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
+            v_sel = tk.StringVar(value=sel)
+            cb_sel = ttk.Combobox(top, textvariable=v_sel, values=nombres, state="readonly",
+                                  font=(FONT, 10), style="Body.TCombobox", width=22)
+            cb_sel.pack(side="left", padx=(8, 0))
+
+            def cambiar_ajuste(_e=None):
+                estado["cfg_sel"] = v_sel.get()
+                if widgets.get("cfg_addr") is not None:
+                    estado["cfg_addr_val"] = widgets["cfg_addr"].get().strip()
+                construir()
+
+            cb_sel.bind("<<ComboboxSelected>>", cambiar_ajuste)
+            tk.Label(b6, text=info.get("desc", ""), bg=CARD, fg=MUTED, font=(FONT, 9),
+                     wraplength=820, justify="left").pack(anchor="w", pady=(0, 8))
+
             form = tk.Frame(b6, bg=CARD)
             form.pack(fill="x")
             tk.Label(form, text=t("cfg_addr"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=0, column=0, sticky="w", pady=4)
-            v_addr = tk.StringVar(value=ccfg.get("address") or estado["device"])
+            v_addr = tk.StringVar(value=estado.get("cfg_addr_val") or ccfg.get("address") or estado["device"])
             ttk.Entry(form, textvariable=v_addr, width=34, font=(FONT, 10)).grid(row=0, column=1, sticky="w", padx=6)
-            tk.Label(form, text=t("cfg_on"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
-            v_on = tk.StringVar(value=prog.get("on", "07:00"))
-            ttk.Entry(form, textvariable=v_on, width=8, font=(FONT, 10)).grid(row=1, column=1, sticky="w", padx=6)
-            tk.Label(form, text=t("cfg_off"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=2, column=0, sticky="w", pady=4)
-            v_off = tk.StringVar(value=prog.get("off", "23:00"))
-            ttk.Entry(form, textvariable=v_off, width=8, font=(FONT, 10)).grid(row=2, column=1, sticky="w", padx=6)
-            widgets["cfg_addr"], widgets["cfg_on"], widgets["cfg_off"] = v_addr, v_on, v_off
+            widgets["cfg_addr"] = v_addr
+
+            prog = (ccfg.get("schedules") or {}).get(sel, {})
             bf = tk.Frame(b6, bg=CARD)
-            bf.pack(anchor="w", pady=(12, 6))
-            flat_button(bf, t("cfg_save"), cfg_guardar_horario, primary=True).pack(side="left")
-            flat_button(bf, t("cfg_apply"), lambda: cfg_enviar(None)).pack(side="left", padx=(8, 0))
-            flat_button(bf, t("cfg_on_now"), lambda: cfg_enviar("on")).pack(side="left", padx=(8, 0))
-            flat_button(bf, t("cfg_off_now"), lambda: cfg_enviar("off")).pack(side="left", padx=(8, 0))
+            bf.pack(anchor="w", pady=(10, 6))
+
+            if info.get("programable") is not False and set(info.get("valores", ())) == {"on", "off"}:
+                tk.Label(form, text=t("cfg_on"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
+                v_on = tk.StringVar(value=prog.get("on", "07:00"))
+                ttk.Entry(form, textvariable=v_on, width=8, font=(FONT, 10)).grid(row=1, column=1, sticky="w", padx=6)
+                tk.Label(form, text=t("cfg_off"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=2, column=0, sticky="w", pady=4)
+                v_off = tk.StringVar(value=prog.get("off", "23:00"))
+                ttk.Entry(form, textvariable=v_off, width=8, font=(FONT, 10)).grid(row=2, column=1, sticky="w", padx=6)
+                widgets["cfg_on"], widgets["cfg_off"] = v_on, v_off
+                flat_button(bf, t("cfg_save"), lambda: cfg_guardar_horario(sel), primary=True).pack(side="left")
+                flat_button(bf, t("cfg_apply"), lambda: cfg_enviar(sel, None)).pack(side="left", padx=(8, 0))
+                flat_button(bf, t("cfg_on_now"), lambda: cfg_enviar(sel, "on")).pack(side="left", padx=(8, 0))
+                flat_button(bf, t("cfg_off_now"), lambda: cfg_enviar(sel, "off")).pack(side="left", padx=(8, 0))
+            else:
+                vals = list(info.get("valores", ()))
+                tk.Label(form, text=t("cfg_value"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
+                v_val = tk.StringVar(value=vals[0] if vals else "")
+                if len(vals) > 1:
+                    ttk.Combobox(form, textvariable=v_val, values=vals, state="readonly",
+                                 font=(FONT, 10), style="Body.TCombobox", width=16).grid(row=1, column=1, sticky="w", padx=6)
+                else:
+                    tk.Label(form, text="", bg=CARD, fg=INK).grid(row=1, column=1, sticky="w", padx=6)
+                flat_button(bf, t("cfg_send"), lambda: cfg_enviar(sel, v_val.get()), primary=True).pack(side="left")
+
+            widgets["cfg_on"] = widgets.get("cfg_on")
             tk.Label(b6, text=t("cfg_daemon"), bg=CARD, fg=MUTED, font=(FONT, 9),
                      justify="left").pack(anchor="w", pady=(8, 0))
             if CFG is None:
