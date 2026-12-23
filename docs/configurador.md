@@ -1,0 +1,70 @@
+# Live system configurator
+
+`configurador/configurador.py` adds live watch configuration over BLE to the
+project (firmware patching stays in `parcheador/`). Everything is stdlib
+except the BLE layer (`tools/`, needs `bleak` + `pycryptodome`).
+
+## Settings available
+
+| id | Command | Payload | Notes |
+|---|---|---|---|
+| `raise-to-wake` | `0x0062 / 0x0001` (`WAKE_ON_WRIST_RAISE`) | 1 byte `0x01` on / `0x00` off | Confirmed on a physical watch; echoed by the watch |
+
+New settings must be added to `AJUSTES` in `configurador/configurador.py`
+only with an opcode and payload verified in Gadgetbridge
+(`cmfwatchpro/CmfPreferences.java`).
+
+## Usage
+
+Config lives in `~/.config/cmf-watch/config.json`.
+
+```bash
+# show the catalogue
+python3 configurador/configurador.py list
+
+# send a setting now (watch must be free: phone Bluetooth off)
+python3 configurador/configurador.py set raise-to-wake off --address AA:BB:CC:DD:EE:FF
+
+# store a schedule (on at 07:00, off at 23:00)
+python3 configurador/configurador.py schedule set --on 07:00 --off 23:00 --address AA:BB:CC:DD:EE:FF
+python3 configurador/configurador.py schedule show
+
+# apply whatever the schedule says right now
+python3 configurador/configurador.py apply
+
+# daemon: applies now and again at every transition
+python3 configurador/configurador.py daemon
+```
+
+Example systemd user unit (`~/.config/systemd/user/cmf-configurador.service`):
+
+```ini
+[Unit]
+Description=CMF Watch configurador
+
+[Service]
+ExecStart=/usr/bin/python3 %h/path/to/cmf-watch3pro-parcheador/configurador/configurador.py daemon
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Then `systemctl --user enable --now cmf-configurador.service`.
+
+## Caveats
+
+- One BLE session: the phone's Bluetooth must be off (or the phone away) when
+  a setting is sent; the daemon will capture the error and retry at the next
+  transition.
+- Pairing with this tool replaces the watch authkey and leaves Gadgetbridge
+  unauthenticated until it is removed and re-added (same as
+  `docs/schedule-raise-to-wake.md`).
+- The schedule runs on the computer: if it is asleep or out of Bluetooth
+  range at that hour, the change doesn't happen.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```

@@ -126,6 +126,11 @@ setting (`0x0062/0x0001`), so it can be toggled and scheduled from a PC with
 `tools/raise_to_wake.py` — see
 [docs/schedule-raise-to-wake.md](docs/schedule-raise-to-wake.md).
 
+Live configuration and scheduling live in `configurador/`:
+`python3 configurador/configurador.py list|set|schedule|apply|daemon` and the
+Tk window `python3 configurador/gui.py` — see
+[docs/configurador.md](docs/configurador.md).
+
 ## How the patches were found (short version)
 
 Alerts are `msgbox` dialogs. Searching `app.strings` for the ids
@@ -189,6 +194,10 @@ If this saved you some annoyance, you can invite me to a coffee (completely opti
 │   ├── schedule-raise-to-wake.md  BLE «Raise to wake» + scheduling (English)
 │   └── programar-raise-to-wake.md  ídem en Español
 ├── tools/              optional BLE helpers (need bleak + pycryptodome)
+├── configurador/
+│   ├── configurador.py CLI + lógica de ajustes del reloj por BLE y horarios
+│   └── gui.py          ventana Tkinter del configurador
+├── tests/              tests stdlib del configurador (unittest)
 ├── LICENSE             AGPL-3.0-or-later
 └── README.md
 ```

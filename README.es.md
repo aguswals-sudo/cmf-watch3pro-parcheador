@@ -126,6 +126,11 @@ No todo necesita parche de firmware: «Raise to wake» es un ajuste BLE normal
 `tools/raise_to_wake.py` — ver
 [docs/programar-raise-to-wake.md](docs/programar-raise-to-wake.md).
 
+La configuración en vivo y los horarios están en `configurador/`:
+`python3 configurador/configurador.py list|set|schedule|apply|daemon` y la
+ventana Tk `python3 configurador/gui.py` — ver
+[docs/programar-ajustes.md](docs/programar-ajustes.md).
+
 ## ¿Cómo se encontraron los parches? (en breve)
 
 Los avisos son cajas de diálogo (`msgbox`) del firmware. Buscando en
@@ -191,6 +196,10 @@ Si esto te ha ahorrado alguna molestia, puedes invitarme a un café (100 % opcio
 │   ├── programar-raise-to-wake.md  Raise to wake por BLE y cómo programarlo
 │   └── schedule-raise-to-wake.md   ídem en inglés
 ├── tools/              helpers BLE opcionales (requieren bleak + pycryptodome)
+├── configurador/
+│   ├── configurador.py CLI + lógica de ajustes del reloj por BLE y horarios
+│   └── gui.py          ventana Tkinter del configurador
+├── tests/              tests stdlib del configurador (unittest)
 ├── LICENSE             AGPL-3.0-or-later
 └── README.md
 ```

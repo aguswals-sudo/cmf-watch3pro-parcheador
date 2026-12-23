@@ -1,0 +1,71 @@
+# Configurador del sistema del reloj (en vivo)
+
+`configurador/configurador.py` añade al proyecto la configuración del reloj
+por BLE (el parcheo de firmware sigue en `parcheador/`). Todo es stdlib salvo
+la capa BLE (`tools/`, necesita `bleak` + `pycryptodome`).
+
+## Ajustes disponibles
+
+| id | Comando | Payload | Notas |
+|---|---|---|---|
+| `raise-to-wake` | `0x0062 / 0x0001` (`WAKE_ON_WRIST_RAISE`) | 1 byte `0x01` on / `0x00` off | Confirmado en reloj físico; el reloj devuelve acuse |
+
+Ajustes nuevos: añadir a `AJUSTES` en `configurador/configurador.py` solo con
+opcode y payload verificados en Gadgetbridge
+(`cmfwatchpro/CmfPreferences.java`).
+
+## Uso
+
+La config vive en `~/.config/cmf-watch/config.json`.
+
+```bash
+# ver el catálogo
+python3 configurador/configurador.py list
+
+# mandar un ajuste ahora (el reloj debe estar libre: Bluetooth del móvil apagado)
+python3 configurador/configurador.py set raise-to-wake off --address AA:BB:CC:DD:EE:FF
+
+# guardar horario (on a las 07:00, off a las 23:00)
+python3 configurador/configurador.py schedule set --on 07:00 --off 23:00 --address AA:BB:CC:DD:EE:FF
+python3 configurador/configurador.py schedule show
+
+# aplicar lo que toque ahora según el horario
+python3 configurador/configurador.py apply
+
+# daemon: aplica ahora y en cada transición
+python3 configurador/configurador.py daemon
+```
+
+Unidad de usuario de systemd de ejemplo
+(`~/.config/systemd/user/cmf-configurador.service`):
+
+```ini
+[Unit]
+Description=CMF Watch configurador
+
+[Service]
+ExecStart=/usr/bin/python3 %h/ruta/a/cmf-watch3pro-parcheador/configurador/configurador.py daemon
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Luego `systemctl --user enable --now cmf-configurador.service`.
+
+## Avisos
+
+- Una sola sesión BLE: hay que apagar el Bluetooth del móvil (o alejarlo)
+  cuando se manda un ajuste; el daemon registra el error y reintenta en la
+  siguiente transición.
+- Emparejar con esta herramienta cambia la authkey del reloj y deja a
+  Gadgetbridge sin autenticar hasta quitarlo y volver a añadirlo (igual que en
+  `docs/programar-raise-to-wake.md`).
+- El horario corre en el ordenador: si está dormido o sin Bluetooth a esa
+  hora, el cambio no se hace.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
