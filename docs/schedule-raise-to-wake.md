@@ -59,6 +59,13 @@ and two `.timer` units (`OnCalendar=*-*-* 23:00:00` / `07:00:00`).
 
 ## Caveats and open questions
 
+- **Pairing the tool breaks other pairings**: the first run performs a fresh
+  pair, which replaces the watch's authkey — Gadgetbridge (or any other
+  already-paired client) then fails with an authentication error until it is
+  removed and re-added (fresh pair). Re-run the tool after that and it will
+  re-pair again (same breakage). Plan for one client at a time, or re-pair
+  Gadgetbridge after using the tool.
+
 - **Not yet tested on a physical watch by the maintainers.** The opcode is
   from Gadgetbridge's Watch 3 Pro driver and the frame is unit-tested, but
   check the setting actually flips before relying on it.

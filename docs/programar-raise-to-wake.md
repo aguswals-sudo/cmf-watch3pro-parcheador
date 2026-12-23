@@ -58,6 +58,13 @@ y dos `.timer` (`OnCalendar=*-*-* 23:00:00` / `07:00:00`).
 
 ## Avisos y dudas abiertas
 
+- **Emparejar con la herramienta rompe el emparejamiento con otras apps**: el
+  primer uso hace un emparejamiento nuevo y cambia la authkey del reloj;
+  Gadgetbridge (o cualquier cliente ya emparejado) falla con error de
+  autenticación hasta quitarlo y volver a añadirlo (emparejamiento nuevo).
+  Al volver a usar la herramienta se re-empareja otra vez (mismo efecto). Usar
+  un cliente cada vez, o re-emparejar Gadgetbridge después.
+
 - **Aún no probado en reloj físico por el mantenedor.** El opcode es del
   driver del Watch 3 Pro en Gadgetbridge y la trama está testeada, pero
   comprueba que el ajuste cambia de verdad antes de fiarte.
