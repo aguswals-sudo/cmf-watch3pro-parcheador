@@ -19,6 +19,10 @@ parcheador/
 docs/
   remove-alerts.md  English guide (primary)
   quitar-avisos.md  Spanish mirror
+  schedule-raise-to-wake.md / programar-raise-to-wake.md  BLE Raise to wake guide (EN/ES)
+tools/
+  cmf_ble.py, cmf_client.py  BLE protocol helpers (from chrispetrou tools / Gadgetbridge, AGPL)
+  raise_to_wake.py  toggle WAKE_ON_WRIST_RAISE (0x0062, 0x0001) over BLE; optional, needs bleak + pycryptodome
 README.md            English primary README
 README.es.md         Spanish mirror
 LICENSE              AGPL-3.0-or-later
@@ -27,7 +31,9 @@ LICENSE              AGPL-3.0-or-later
 ## Environment
 
 - Python 3 with standard library only (`lzma`, `zlib`, `struct`, `json`, `tkinter`).
-  There is no `pyproject.toml`, virtualenv or lockfile; do not add dependencies.
+  There is no `pyproject.toml`, virtualenv or lockfile; do not add dependencies to
+  the patcher. Optional BLE helpers in `tools/` are the only exception and need
+  `bleak` + `pycryptodome` (`tools/raise_to_wake.py`, see `docs/schedule-raise-to-wake.md`).
 - The official image `JX402_w3pro_V1.0.1.77.bin` is **not included** (`.gitignore`
   excludes `*.bin`). Its SHA-256 is:
   `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`.

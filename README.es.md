@@ -121,6 +121,11 @@ los parches, recalcula los checksums y reconstruye la imagen completa. Detalles
 del formato y del método de búsqueda de parches en
 [docs/quitar-avisos.md](docs/quitar-avisos.md).
 
+No todo necesita parche de firmware: «Raise to wake» es un ajuste BLE normal
+(`0x0062/0x0001`), se puede togglear y programar desde un PC con
+`tools/raise_to_wake.py` — ver
+[docs/programar-raise-to-wake.md](docs/programar-raise-to-wake.md).
+
 ## ¿Cómo se encontraron los parches? (en breve)
 
 Los avisos son cajas de diálogo (`msgbox`) del firmware. Buscando en
@@ -182,7 +187,10 @@ Si esto te ha ahorrado alguna molestia, puedes invitarme a un café (100 % opcio
 │   ├── features.json   catálogo de features y parches
 │   └── repack.py       parsea y reconstruye AOTA/TEMP (de cmf-watch3pro-languages, AGPL)
 ├── docs/
-│   └── quitar-avisos.md   guía paso a paso (avisos, búsqueda de parches, flasheo)
+│   ├── quitar-avisos.md   guía paso a paso (avisos, búsqueda de parches, flasheo)
+│   ├── programar-raise-to-wake.md  Raise to wake por BLE y cómo programarlo
+│   └── schedule-raise-to-wake.md   ídem en inglés
+├── tools/              helpers BLE opcionales (requieren bleak + pycryptodome)
 ├── LICENSE             AGPL-3.0-or-later
 └── README.md
 ```

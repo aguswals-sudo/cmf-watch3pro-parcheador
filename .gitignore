@@ -4,3 +4,5 @@ __pycache__/
 *.patch
 *.log
 .venv/
+.hermes/
+tools/authkey.hex

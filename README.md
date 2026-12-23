@@ -121,6 +121,11 @@ patches, recomputes the checksums and rebuilds the full image. Format details an
 how the patches were found: [docs/remove-alerts.md](docs/remove-alerts.md) (English)
 or [docs/quitar-avisos.md](docs/quitar-avisos.md) (Español).
 
+Not every annoyance needs a firmware patch: «Raise to wake» is a plain BLE
+setting (`0x0062/0x0001`), so it can be toggled and scheduled from a PC with
+`tools/raise_to_wake.py` — see
+[docs/schedule-raise-to-wake.md](docs/schedule-raise-to-wake.md).
+
 ## How the patches were found (short version)
 
 Alerts are `msgbox` dialogs. Searching `app.strings` for the ids
@@ -180,7 +185,10 @@ If this saved you some annoyance, you can invite me to a coffee (completely opti
 │   └── repack.py       AOTA/TEMP parse & rebuild (from cmf-watch3pro-languages, AGPL)
 ├── docs/
 │   ├── remove-alerts.md   step-by-step guide (English)
-│   └── quitar-avisos.md   guía paso a paso (Español)
+│   ├── quitar-avisos.md   guía paso a paso (Español)
+│   ├── schedule-raise-to-wake.md  BLE «Raise to wake» + scheduling (English)
+│   └── programar-raise-to-wake.md  ídem en Español
+├── tools/              optional BLE helpers (need bleak + pycryptodome)
 ├── LICENSE             AGPL-3.0-or-later
 └── README.md
 ```
