@@ -29,7 +29,7 @@ recompresión de `TEMP.bin` y cabeceras CRC del contenedor `AOTA`.
 | ![Paso 3 — Funciones](docs/screenshots/es/paso3.png) | ![Paso 4 — Generar](docs/screenshots/es/paso4.png) |
 | **3 · Funciones** — presets, detalles desplegables y casillas individuales (apps del menú agrupadas) | **4 · Generar** — ruta de salida, barra de progreso, historial y comparación con la oficial |
 | ![Paso 5 — Flashear](docs/screenshots/es/paso5.png) | ![Configurador](docs/screenshots/es/configurador.png) |
-| **5 · Flashear** — confirmación y flasheo por BLE con progreso | **Configurador** — ajustes en vivo por BLE, interruptores y horarios (daemon) |
+| **5 · Flashear** — confirmación y flasheo por BLE con progreso | **Configurador del sistema** — menú de ajustes por categorías, estado del reloj, notificaciones y horarios |
 
 ## Por qué
 
@@ -100,7 +100,9 @@ python3 parcheador/gui.py
 
 La cabecera tiene dos vistas: **Asistente** y **Configurador**, además del
 selector Español/English, modo nocturno/diurno (se recuerda en
-`~/.config/cmf-watch/parcheador-ui.json`) y enlace al repositorio.
+`~/.config/cmf-watch/parcheador-ui.json`), enlace al repositorio y botón
+**Actualizar** (comprueba `VERSION` en GitHub, descarga `main`, copia los
+archivos sin tocar `.git`, `authkey.hex` ni `*.bin`, y reinicia la ventana).
 
 ### 1 · Imagen
 
@@ -178,8 +180,12 @@ idempotente: si la imagen ya está en el estado pedido, la copia tal cual.
 
 ![Configurador](docs/screenshots/es/configurador.png)
 
-La vista **Configurador** (o `python3 configurador/configurador.py`) cambia
-ajustes seguros por BLE sin reflashear:
+La vista **Configurador** es un menú de ajustes en tres columnas (categorías
+desplegables, ajuste seleccionado y panel **Estado del reloj** con *Leer estado*)
+— o `python3 configurador/configurador.py` — y cambia ajustes seguros por BLE sin
+reflashear. Guardar un horario usa un único botón **Guardar y aplicar** que aplica
+el estado actual y manda una **notificación al reloj** con el cambio (requiere la
+sincronización `TIME` que el cliente hace ahora tras autenticar):
 
 | Ajuste | Valores | Cmd | Programable |
 |---|---|---|---|

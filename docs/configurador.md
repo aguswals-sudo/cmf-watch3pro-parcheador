@@ -103,3 +103,8 @@ Also: `heart-alerts on --param low=50 --param high=120 --param active_high=150 -
 (thresholds stored in `params`), and `alarms set --alarm 07:30 [--repeat 127]`
 to write the watch alarm list (40-byte records, same format as Gadgetbridge;
 this replaces all alarms).
+
+Note: after authenticating, the client sends `TIME (0xffff/0x8004)` like
+Gadgetbridge; without it the watch silently ignores settings and notifications.
+Saving a schedule from the GUI applies the current state and sends a
+notification to the watch with the change.

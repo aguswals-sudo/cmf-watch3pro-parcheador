@@ -105,3 +105,8 @@ Además: `heart-alerts on --param low=50 --param high=120 --param active_high=15
 (umbrales guardados en `params`) y `alarms set --alarm 07:30 [--repeat 127]`
 para escribir la lista de alarmas (registros de 40 bytes como Gadgetbridge;
 sustituye todas las alarmas).
+
+Nota: tras autenticar, el cliente envía `TIME (0xffff/0x8004)` como Gadgetbridge;
+sin eso el reloj ignora en silencio ajustes y notificaciones. Al guardar un
+horario desde la GUI se aplica el estado actual y se manda una notificación al
+reloj con el cambio.

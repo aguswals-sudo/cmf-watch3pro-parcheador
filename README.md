@@ -28,7 +28,7 @@ re-verified and recomputed: `ACTH` checksums of `app.bin`, internal and external
 | ![Step 3 — Features](docs/screenshots/en/paso3.png) | ![Step 4 — Build](docs/screenshots/en/paso4.png) |
 | **3 · Features** — presets, collapsible details and individual checkboxes (grouped menu apps) | **4 · Build** — output path, progress bar, history and comparison with the official image |
 | ![Step 5 — Flash](docs/screenshots/en/paso5.png) | ![Configurator](docs/screenshots/en/configurador.png) |
-| **5 · Flash** — flash the patched image or the official one to recover | **Configurator** — live BLE settings, device scan, toggles and schedules |
+| **5 · Flash** — flash the patched image or the official one to recover | **System configurator** — settings menu with categories, watch state panel, notifications and schedules |
 
 ## Why
 
@@ -99,7 +99,9 @@ python3 parcheador/gui.py
 
 The window has two views in the header: **Wizard** and **Configurator**, plus a
 Spanish/English selector, night/day mode (remembered in
-`~/.config/cmf-watch/parcheador-ui.json`) and a link to the repository.
+`~/.config/cmf-watch/parcheador-ui.json`), a link to the repository and an
+**Update** button (checks `VERSION` on GitHub, downloads `main`, copies the files
+without touching `.git`, `authkey.hex` or `*.bin`, and restarts the window).
 
 ### 1 · Image
 
@@ -177,8 +179,12 @@ the image is already in the requested state it is copied verbatim.
 
 ![Configurator](docs/screenshots/en/configurador.png)
 
-The **Configurator** view (or `python3 configurador/configurador.py`) changes
-safe settings over BLE without reflashing:
+The **Configurator** view is a three-column settings menu (collapsible categories,
+selected setting, **Watch state** panel with *Read state*) — or
+`python3 configurador/configurador.py` — and changes safe settings over BLE
+without reflashing. Saving a schedule uses a single **Save & apply** button that
+applies the current state and sends a **notification to the watch** describing
+the change (requires the `TIME` sync the client now performs after auth):
 
 | Setting | Values | Cmd | Schedulable |
 |---|---|---|---|
