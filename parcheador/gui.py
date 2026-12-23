@@ -25,8 +25,13 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-IMAGEN_URL = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
-              "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
+URL_DEFECTO = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
+               "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
+
+
+def imagen_url():
+    """Mirror por defecto; se puede cambiar con CMF_FIRMWARE_URL=..."""
+    return os.environ.get("CMF_FIRMWARE_URL") or URL_DEFECTO
 _NOMBRES_IMAGEN = (
     "JX402_w3pro_V1.0.1.77.bin",
     "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
@@ -169,8 +174,9 @@ def descargar_imagen(destino, cfg=None, progreso=None, log=print):
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
     tmp = destino.with_suffix(destino.suffix + ".parte")
-    log(f"Descargando: {IMAGEN_URL}")
-    req = urllib.request.Request(IMAGEN_URL, headers={"User-Agent": "cmf-watch3pro-tools"})
+    url = imagen_url()
+    log(f"Descargando: {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": "cmf-watch3pro-tools"})
     with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         leido = 0
@@ -217,6 +223,7 @@ TEXTOS = {
         "dl": "Descargar imagen oficial (45 MB)",
         "dl_working": "Descargando imagen oficial…",
         "dl_done": "Imagen descargada y verificada.",
+        "dl_src": "Fuente por defecto: mirror no oficial fmctools/cmf-watch-utils (GitHub LFS); Nothing no publica el .bin directamente. Cambia la URL con CMF_FIRMWARE_URL=... o elige un archivo local (siempre se verifica el SHA-256).",
         "no_image": "Sin imagen seleccionada.",
         "s2": "Reloj a flashear",
         "h2": "Elige el dispositivo CMF por Bluetooth (solo necesario para flashear)",
@@ -317,6 +324,7 @@ TEXTOS = {
         "dl": "Download official image (45 MB)",
         "dl_working": "Downloading official image…",
         "dl_done": "Image downloaded and verified.",
+        "dl_src": "Default source: unofficial fmctools/cmf-watch-utils mirror (GitHub LFS); Nothing does not publish the .bin directly. Override the URL with CMF_FIRMWARE_URL=... or pick a local file (SHA-256 is always verified).",
         "no_image": "No image selected.",
         "s2": "Watch to flash",
         "h2": "Pick the CMF device over Bluetooth (only needed to flash)",
@@ -1272,6 +1280,8 @@ def lanzar_gui():
                 row2 = tk.Frame(b1, bg=CARD)
                 row2.pack(fill="x", pady=(8, 0))
                 flat_button(row2, t("dl"), descargar_click, primary=True).pack(side="left")
+                tk.Label(b1, text=t("dl_src"), bg=CARD, fg=MUTED, font=(FONT, 8),
+                         wraplength=820, justify="left").pack(anchor="w", pady=(8, 0))
                 info_lbl = tk.Label(b1, text=t("no_image"), bg=CARD, fg=MUTED, font=(FONT, 9))
                 info_lbl.pack(anchor="w", pady=(8, 0))
                 widgets["info"] = info_lbl

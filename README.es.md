@@ -58,7 +58,10 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
   del asistente la descarga (45 MB) y verifica el SHA-256 automáticamente; también
   está en Nothing Archive o en los dumps de
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils)
-  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`).
+  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). Ese repo es un **mirror
+  comunitario no oficial** (AGPL-3.0, sin relación con Nothing); el binario es
+  firmware propietario de Nothing y no se redistribuye aquí. Cambia el mirror con
+  `CMF_FIRMWARE_URL=...` o elige un archivo local.
 - Para **flashear** hace falta un flasher BLE aparte (ver
   [docs/quitar-avisos.md](docs/quitar-avisos.md#5-flashear)).
 

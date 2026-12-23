@@ -57,7 +57,10 @@ are **not** touched.
   step 1 downloads it (45 MB) and verifies the SHA-256 automatically; it is also on
   Nothing Archive or in the
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) dumps
-  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`).
+  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). That repo is an **unofficial**
+  community mirror (AGPL-3.0, not affiliated with Nothing); the binary is Nothing's
+  proprietary firmware and is not redistributed here. Override the mirror with
+  `CMF_FIRMWARE_URL=...` or pick a local file.
 - **Flashing** needs a separate BLE flasher (see
   [docs/remove-alerts.md](docs/remove-alerts.md#5-flashing)).
 
