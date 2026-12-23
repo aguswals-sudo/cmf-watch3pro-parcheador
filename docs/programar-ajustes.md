@@ -44,7 +44,7 @@ Unidad de usuario de systemd de ejemplo
 Description=CMF Watch configurador
 
 [Service]
-ExecStart=/usr/bin/python3 %h/ruta/a/cmf-watch3pro-parcheador/configurador/configurador.py daemon
+ExecStart=/usr/bin/python3 %h/ruta/a/cmf-watch3pro-tools/configurador/configurador.py daemon
 Restart=on-failure
 
 [Install]

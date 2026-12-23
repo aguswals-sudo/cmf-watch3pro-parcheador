@@ -43,7 +43,7 @@ Example systemd user unit (`~/.config/systemd/user/cmf-configurador.service`):
 Description=CMF Watch configurador
 
 [Service]
-ExecStart=/usr/bin/python3 %h/path/to/cmf-watch3pro-parcheador/configurador/configurador.py daemon
+ExecStart=/usr/bin/python3 %h/path/to/cmf-watch3pro-tools/configurador/configurador.py daemon
 Restart=on-failure
 
 [Install]

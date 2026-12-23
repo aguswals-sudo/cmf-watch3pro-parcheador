@@ -48,8 +48,8 @@ para la herramienta opcional.
 `crontab -e` en un PC Linux con Bluetooth cerca del reloj:
 
 ```cron
-0 23 * * * cd /ruta/a/cmf-watch3pro-parcheador && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF off
-0 7  * * * cd /ruta/a/cmf-watch3pro-parcheador && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF on
+0 23 * * * cd /ruta/a/cmf-watch3pro-tools && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF off
+0 7  * * * cd /ruta/a/cmf-watch3pro-tools && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF on
 ```
 
 O un timer de usuario de systemd: `~/.config/systemd/user/raise-to-wake@.service`

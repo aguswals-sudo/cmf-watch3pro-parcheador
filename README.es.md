@@ -1,4 +1,4 @@
-# CMF Watch 3 Pro — parcheador de firmware (avisos y apps)
+# cmf-watch3pro-tools — parcheador y configurador del CMF Watch 3 Pro
 
 [🇬🇧 English](README.md) | 🇪🇸 Español
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interfaz gráfica (Tkinter) del Parcheador CMF Watch 3 Pro.
+"""Interfaz gráfica (Tkinter) de CMF Watch 3 Pro Tools (parcheador).
 
 Uso:
     python3 gui.py
@@ -9,15 +9,19 @@ elige la imagen oficial, marca las funciones a quitar, genera la imagen
 parcheada y verifica imágenes. No usa BLE ni toca el reloj.
 """
 import hashlib
+import json
+import os
 import sys
 import threading
+import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import parcheador as P  # noqa: E402
 
-TITULO = "Parcheador CMF Watch 3 Pro"
+TITULO = "CMF Watch 3 Pro Tools"
+REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
 _NOMBRES_IMAGEN = (
     "JX402_w3pro_V1.0.1.77.bin",
     "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
@@ -137,7 +141,7 @@ def verificar(ruta_img, features_path=None, log=print):
 TEXTOS = {
     "es": {
         "sub": "Firmware oficial 1.0.1.77 · board jx402_08 · genera la imagen parcheada; no flashea el reloj",
-        "title_window": "Parcheador CMF Watch 3 Pro",
+        "title_window": "CMF Watch 3 Pro Tools",
         "s1": "Imagen oficial de entrada",
         "h1": "El .bin original de Nothing (no se modifica)",
         "browse": "Examinar…",
@@ -157,6 +161,8 @@ TEXTOS = {
         "night": "Modo nocturno",
         "day": "Modo diurno",
         "help": "Cómo flashear: usa el flasher de cmf-watch3pro-languages o cmf-watch-utils; reloj en el cargador y sin tocar (~1 min).",
+        "repo": "Código en GitHub ↗",
+        "theme_tip": "Modo nocturno / diurno",
         "img_ok": "Imagen OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
         "img_bad": "La imagen no es válida (ver mensajes).",
         "img_invalid": "Imagen no válida.",
@@ -180,7 +186,7 @@ TEXTOS = {
     },
     "en": {
         "sub": "Official firmware 1.0.1.77 · board jx402_08 · builds the patched image; does not flash the watch",
-        "title_window": "CMF Watch 3 Pro patcher",
+        "title_window": "CMF Watch 3 Pro Tools",
         "s1": "Official input image",
         "h1": "The original Nothing .bin (never modified)",
         "browse": "Browse…",
@@ -200,6 +206,8 @@ TEXTOS = {
         "night": "Night mode",
         "day": "Day mode",
         "help": "How to flash: use the cmf-watch3pro-languages or cmf-watch-utils flasher; watch on the charger, hands off (~1 min).",
+        "repo": "Source code on GitHub ↗",
+        "theme_tip": "Night / day mode",
         "img_ok": "Image OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
         "img_bad": "The image is not valid (see messages).",
         "img_invalid": "Invalid image.",
@@ -303,14 +311,35 @@ def lanzar_gui():
         "status": None,
         "busy": False,
     }
+    PREFS = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "cmf-watch" / "parcheador-ui.json"
+
+    def cargar_prefs():
+        try:
+            d = json.loads(PREFS.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if d.get("lang") in ("es", "en"):
+            estado["lang"] = d["lang"]
+        if d.get("tema") in TEMAS:
+            estado["tema"] = d["tema"]
+
+    def guardar_prefs():
+        try:
+            PREFS.parent.mkdir(parents=True, exist_ok=True)
+            PREFS.write_text(json.dumps({"lang": estado["lang"], "tema": estado["tema"]}) + "\n",
+                             encoding="utf-8")
+        except Exception:
+            pass
+
+    cargar_prefs()
     datos = {"cfg": cfg, "blob_info": None}
     widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
                "count": None, "info": None, "b_gen": None, "b_ver": None,
                "v_in": None, "v_out": None, "vars_feat": {}, "root": None}
 
     root = tk.Tk()
-    root.geometry("1000x840")
-    root.minsize(880, 700)
+    root.geometry("1000x900")
+    root.minsize(880, 760)
     widgets["root"] = root
 
     def t(clave, **kw):
@@ -532,11 +561,13 @@ def lanzar_gui():
     def cambiar_idioma(valor):
         guardar_campos()
         estado["lang"] = "en" if valor.startswith("English") else "es"
+        guardar_prefs()
         construir()
 
     def cambiar_tema():
         guardar_campos()
         estado["tema"] = "oscuro" if estado["tema"] == "claro" else "claro"
+        guardar_prefs()
         construir()
 
     # ---------------- construcción de la interfaz --------------------------------
@@ -638,11 +669,28 @@ def lanzar_gui():
                                width=9, font=(FONT, 9), style="Header.TCombobox")
         lang_cb.pack(side="left", padx=(0, 8))
         lang_cb.bind("<<ComboboxSelected>>", lambda e: cambiar_idioma(v_lang.get()))
-        tema_btn = tk.Button(hctl, text=("☀ " + t("day")) if estado["tema"] == "oscuro" else ("☾ " + t("night")),
-                             command=cambiar_tema, font=(FONT, 9), relief="flat", bd=0, padx=10, pady=5,
+        tema_btn = tk.Button(hctl, text="☀" if estado["tema"] == "oscuro" else "☾",
+                             command=cambiar_tema, font=("Noto Sans Symbols", 14), relief="flat", bd=0, padx=9, pady=2,
                              cursor="hand2", bg="#22252c", fg="#ffffff", activebackground="#333843",
                              activeforeground="#ffffff", highlightthickness=0)
         tema_btn.pack(side="left")
+
+        def _tip(ev):
+            tl = tk.Toplevel(root)
+            tl.wm_overrideredirect(True)
+            tl.wm_geometry(f"+{ev.x_root + 10}+{ev.y_root + 12}")
+            tk.Label(tl, text=t("theme_tip"), bg="#22252c", fg="#ffffff", font=(FONT, 8),
+                     padx=6, pady=2).pack()
+            tema_btn._tip = tl
+
+        def _untip(_ev):
+            tl = getattr(tema_btn, "_tip", None)
+            if tl is not None:
+                tl.destroy()
+                tema_btn._tip = None
+
+        tema_btn.bind("<Enter>", _tip)
+        tema_btn.bind("<Leave>", _untip)
 
         outer = tk.Frame(root, bg=BG)
         outer.pack(fill="both", expand=True, padx=22, pady=14)
@@ -671,7 +719,7 @@ def lanzar_gui():
 
         list_wrap = tk.Frame(b2, bg=CARD)
         list_wrap.pack(fill="both", expand=True)
-        canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=260)
+        canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=220)
         widgets["canvas"] = canvas
         sbar = ttk.Scrollbar(list_wrap, orient="vertical", command=canvas.yview)
         inner = tk.Frame(canvas, bg=CARD)
@@ -760,7 +808,7 @@ def lanzar_gui():
         b4 = card(outer, 4, t("s4"), expand=True)
         log_frame = tk.Frame(b4, bg=CARD)
         log_frame.pack(fill="both", expand=True)
-        txt = tk.Text(log_frame, height=7, wrap="word", state="disabled",
+        txt = tk.Text(log_frame, height=6, wrap="word", state="disabled",
                       font=("Monospace", 9), relief="flat", bd=0, highlightthickness=0,
                       background=pal("CONSOLE_BG"),
                       foreground=pal("CONSOLE_FG"), insertbackground=pal("CONSOLE_FG"),
@@ -776,7 +824,13 @@ def lanzar_gui():
             txt.see("end")
             txt.configure(state="disabled")
 
-        tk.Label(outer, text=t("help"), bg=BG, fg=MUTED, font=(FONT, 8)).pack(anchor="w")
+        pie = tk.Frame(outer, bg=BG)
+        pie.pack(fill="x", pady=(2, 0))
+        tk.Label(pie, text=t("help"), bg=BG, fg=MUTED, font=(FONT, 8)).pack(anchor="w")
+        repo_lbl = tk.Label(pie, text=t("repo"), bg=BG, fg=ACCENT, font=(FONT, 9, "underline"),
+                            cursor="hand2")
+        repo_lbl.pack(anchor="w", pady=(4, 0))
+        repo_lbl.bind("<Button-1>", lambda e: webbrowser.open(REPO_URL))
 
         actualizar_contador()
         if estado["status"]:
@@ -790,7 +844,7 @@ def lanzar_gui():
 
 def main():
     if "--version" in sys.argv:
-        print("Parcheador CMF Watch 3 Pro (GUI) — ", HERE)
+        print("CMF Watch 3 Pro Tools (GUI) — ", HERE)
         return
     lanzar_gui()
 

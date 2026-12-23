@@ -49,8 +49,8 @@ only needed for this optional tool.
 `crontab -e` on a Linux PC with Bluetooth near the watch:
 
 ```cron
-0 23 * * * cd /path/to/cmf-watch3pro-parcheador && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF off
-0 7  * * * cd /path/to/cmf-watch3pro-parcheador && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF on
+0 23 * * * cd /path/to/cmf-watch3pro-tools && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF off
+0 7  * * * cd /path/to/cmf-watch3pro-tools && PATH=$PATH:/usr/bin python3 tools/raise_to_wake.py AA:BB:CC:DD:EE:FF on
 ```
 
 Or a systemd user timer: `~/.config/systemd/user/raise-to-wake@.service` with
