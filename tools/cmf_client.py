@@ -253,7 +253,18 @@ class CmfClient:
         self.key = session
         await self.send_cmd(P.AUTH_CONFIRM_REQ, bytes([P.A5]))
         await self.expect(P.AUTH_CONFIRM_REPLY)
+        await self.sync_time()
         log("authenticated (session established)")
+
+    async def sync_time(self):
+        """Sincroniza hora/zona como Gadgetbridge (TIME 0xffff/0x8004) tras autenticar.
+
+        Sin este paso el reloj ignora los ajustes y las notificaciones enviados
+        por este cliente (no devuelve acuse ni los aplica).
+        """
+        off = -time.timezone if not time.localtime().tm_isdst else -time.altzone
+        payload = struct.pack(">ii", int(time.time()), int(off * 1000))
+        await self.send_cmd((0xffff, 0x8004), payload)
 
     async def get_firmware_version(self):
         await self.send_cmd(P.FIRMWARE_VERSION_GET, bytes([P.A5]))
