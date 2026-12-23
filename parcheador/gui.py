@@ -969,7 +969,16 @@ def lanzar_gui():
                 await c.connect()
                 try:
                     await c.authenticate()
-                    await c.flash_firmware(img, progress_cb=progress)
+                    ver = None
+                    try:
+                        actual = await c.get_firmware_version()
+                        log(f"[BLE] firmware actual: {actual}")
+                        v = tuple(int(x) for x in actual.split("."))
+                        # en modo actualización/QR el reloj reporta 0.x.y.z
+                        ver = v if v[0] != 0 else (1,) + v[1:]
+                    except Exception as exc:  # noqa: BLE001
+                        log(f"[BLE] no se pudo leer versión actual: {exc}")
+                    await c.flash_firmware(img, progress_cb=progress, version=ver or (1, 0, 1, 77))
                 finally:
                     await c.disconnect()
 

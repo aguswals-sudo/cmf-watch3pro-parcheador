@@ -43,6 +43,7 @@ class CmfClient:
         self.inq = asyncio.Queue()
         self.shellq = asyncio.Queue()
         self._resp = {}               # uuid -> use write-with-response?
+        self._ultimo_aviso = {}      # uuid -> (datos, t) para deduplicar notifs de BlueZ
 
     # ---- connection ----
     async def _open(self):
@@ -110,8 +111,16 @@ class CmfClient:
 
     def _on_notify(self, sender, data):
         uuid = (sender.uuid if hasattr(sender, "uuid") else str(sender)).lower()
+        # BlueZ entrega dos veces cada notificación; si se procesa dos veces, el
+        # reloj rechaza la imagen (a041 00 y se queda en modo QR). Deduplicar.
+        datos = bytes(data)
+        prev = self._ultimo_aviso.get(uuid)
+        ahora = time.time()
+        self._ultimo_aviso[uuid] = (datos, ahora)
+        if prev is not None and prev[0] == datos and ahora - prev[1] < 0.25:
+            return
         if os.environ.get("CMF_DEBUG"):
-            log(f"  RX {uuid[:8]}: {bytes(data).hex()}")
+            log(f"  RX {uuid[:8]}: {datos.hex()}")
         if uuid == P.UUID_SHELL_READ:
             self.shellq.put_nowait(bytes(data))
             return
@@ -180,6 +189,7 @@ class CmfClient:
         self.client = None
         self.key = None
         self.reasm, self.chunk_bufs = {}, {}
+        self._ultimo_aviso = {}
         self.inq, self.shellq = asyncio.Queue(), asyncio.Queue()
         await self.connect()
 
@@ -279,9 +289,16 @@ class CmfClient:
         while True:
             cmd, body = await self.expect(P.FW_CHUNK_REQUEST, P.FW_FINISH_ACK1, timeout=60.0)
             if cmd == P.FW_FINISH_ACK1:
-                if not body or body[0] != 0x01:
-                    raise RuntimeError(f"finish ack error: {body.hex()}")
-                await self.send_data(P.FW_FINISH_ACK2, bytes([P.A5]))
+                ok_fin = bool(body) and body[0] == 0x01
+                # Gadgetbridge manda igualmente el ACK2 aunque el ack sea 00
+                try:
+                    await self.send_data(P.FW_FINISH_ACK2, bytes([P.A5]))
+                except Exception:
+                    pass
+                if not ok_fin:
+                    raise RuntimeError(
+                        f"el reloj rechazó la imagen (a041={body.hex() if body else ''}); "
+                        "suele pasar si se procesan notificaciones duplicadas — reintenta el flasheo")
                 log("transfer complete, the watch will now verify, install and reboot")
                 if progress_cb:
                     progress_cb(100)
