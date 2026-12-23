@@ -25,7 +25,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.0.0"
 URL_DEFECTO = ("https://media.githubusercontent.com/media/fmctools/cmf-watch-utils/"
                "main/dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin")
 
