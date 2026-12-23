@@ -63,6 +63,12 @@ Luego `systemctl --user enable --now cmf-configurador.service`.
   `docs/programar-raise-to-wake.md`).
 - El horario corre en el ordenador: si está dormido o sin Bluetooth a esa
   hora, el cambio no se hace.
+- En las pruebas aparecieron dos trampas más: (1) si otro equipo dejó una
+  conexión BLE abierta (aunque ociosa), el reloj deja de anunciarse y no se
+  encuentra — `bluetoothctl disconnect AA:BB:CC:DD:EE:FF` lo libera; (2) el
+  reloj puede agotar el tiempo de la autenticación con la pantalla apagada, así
+  que el horario desde un PC solo es fiable con el reloj despierto (aplica el
+  ajuste sin acuse, pero primero tiene que aceptar la sesión).
 
 ## Tests
 

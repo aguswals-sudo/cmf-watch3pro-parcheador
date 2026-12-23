@@ -62,6 +62,12 @@ Then `systemctl --user enable --now cmf-configurador.service`.
   `docs/schedule-raise-to-wake.md`).
 - The schedule runs on the computer: if it is asleep or out of Bluetooth
   range at that hour, the change doesn't happen.
+- While testing, two extra traps showed up: (1) if another host left a BLE
+  connection open (even idle), the watch stops advertising and can't be found
+  — `bluetoothctl disconnect AA:BB:CC:DD:EE:FF` frees it; (2) the watch can
+  time out the authentication handshake when its screen is asleep, so a
+  scheduled run from a PC is only reliable with the watch awake (it applies
+  the setting without an echo, but it must accept the session first).
 
 ## Tests
 

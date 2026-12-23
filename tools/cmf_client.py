@@ -35,7 +35,7 @@ async def scan(timeout=12):
 class CmfClient:
     def __init__(self, address):
         self.address = address
-        self.client = BleakClient(address, timeout=30.0)
+        self.client = None
         self.key = None
         self.max_write = 180          # refined from MTU after connect
         self.reasm = {}               # char uuid -> Reassembler
@@ -45,8 +45,17 @@ class CmfClient:
         self._resp = {}               # uuid -> use write-with-response?
 
     # ---- connection ----
-    async def connect(self):
+    async def _open(self):
+        """Resolve the watch by scanning first (A2DP/LE address quirks), then connect."""
+        if self.client is None:
+            dev = await BleakScanner.find_device_by_address(self.address, timeout=20.0)
+            if dev is None:
+                raise RuntimeError(f"dispositivo no encontrado: {self.address}")
+            self.client = BleakClient(dev, timeout=30.0)
         await self.client.connect()
+
+    async def connect(self):
+        await self._open()
         try:
             mtu = self.client.mtu_size
             if mtu and mtu > 23:
@@ -146,7 +155,7 @@ class CmfClient:
         """Drop the BLE link and connect again with clean protocol state."""
         await self.disconnect()
         await asyncio.sleep(delay)
-        self.client = BleakClient(self.address, timeout=30.0)
+        self.client = None
         self.key = None
         self.reasm, self.chunk_bufs = {}, {}
         self.inq, self.shellq = asyncio.Queue(), asyncio.Queue()

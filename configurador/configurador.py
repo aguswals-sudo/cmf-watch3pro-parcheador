@@ -158,7 +158,10 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
     ajuste = cfg.get("ajuste", "raise-to-wake")
     on_at, off_at = horario_de(cfg, ajuste)
     log(f"[{time.strftime('%H:%M:%S')}] configurador: {ajuste} on {formatea_hora(on_at)} / off {formatea_hora(off_at)}")
-    aplicar_programado(cfg, key_file=key_file)
+    try:
+        aplicar_programado(cfg, key_file=key_file)
+    except Exception as exc:  # noqa: BLE001 - el daemon no debe morir
+        log(f"error aplicando al arrancar: {exc}")
     while True:
         cuando, estado = proxima_transicion(datetime.now(), on_at, off_at)
         segundos = max(1.0, (cuando - datetime.now()).total_seconds())
