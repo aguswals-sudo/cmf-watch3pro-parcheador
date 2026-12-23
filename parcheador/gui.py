@@ -18,7 +18,6 @@ sys.path.insert(0, str(HERE))
 import parcheador as P  # noqa: E402
 
 TITULO = "Parcheador CMF Watch 3 Pro"
-SUBTITULO = "Firmware oficial 1.0.1.77 · board jx402_08 · genera la imagen parcheada; no flashea el reloj"
 _NOMBRES_IMAGEN = (
     "JX402_w3pro_V1.0.1.77.bin",
     "ORIGINAL_JX402_08_ATS3089C_V1.0.1.77.bin",
@@ -133,6 +132,135 @@ def verificar(ruta_img, features_path=None, log=print):
 
 
 # ----------------------------------------------------------------------------
+# Traducciones y títulos de funciones
+# ----------------------------------------------------------------------------
+TEXTOS = {
+    "es": {
+        "sub": "Firmware oficial 1.0.1.77 · board jx402_08 · genera la imagen parcheada; no flashea el reloj",
+        "title_window": "Parcheador CMF Watch 3 Pro",
+        "s1": "Imagen oficial de entrada",
+        "h1": "El .bin original de Nothing (no se modifica)",
+        "browse": "Examinar…",
+        "no_image": "Sin imagen seleccionada.",
+        "s2": "Funciones a quitar",
+        "h2": "Marca lo que quieras desactivar del firmware",
+        "mark_all": "Marcar todas",
+        "unmark_all": "Quitar marcas",
+        "n_sel": "{n} seleccionada{s}",
+        "details": "Detalles",
+        "hide": "Ocultar",
+        "s3": "Guardar imagen parcheada como",
+        "s4": "Mensajes",
+        "gen": "Generar imagen parcheada",
+        "verify": "Verificar una imagen…",
+        "ready": "Listo.",
+        "night": "Modo nocturno",
+        "day": "Modo diurno",
+        "help": "Cómo flashear: usa el flasher de cmf-watch3pro-languages o cmf-watch-utils; reloj en el cargador y sin tocar (~1 min).",
+        "img_ok": "Imagen OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
+        "img_bad": "La imagen no es válida (ver mensajes).",
+        "img_invalid": "Imagen no válida.",
+        "error": "Error.",
+        "working": "Trabajando…",
+        "gen_working": "Generando imagen parcheada…",
+        "ver_working": "Verificando imagen…",
+        "done": "Hecho: {n:,} B · sha256 {s}…",
+        "ver_ok": "Verificación OK.",
+        "ver_bad": "Verificación con errores (ver mensajes).",
+        "w_choose_in": "Elige primero la imagen oficial de entrada.",
+        "w_in_missing": "La imagen de entrada no existe.",
+        "i_none_marked": "No hay ninguna función marcada para quitar.",
+        "d_title": "Imagen parcheada generada:\n\n{out}\n\nSHA-256: {sha}",
+        "d_err_title": "La imagen tiene errores; mira los mensajes.",
+        "d_ok_title": "Verificación correcta.",
+        "f_invalid": "Imagen de entrada no válida: ",
+        "log_generating": "Generando imagen parcheada · quitar: ",
+        "log_verifying": "Verificando imagen AOTA",
+        "log_error": "ERROR: ",
+    },
+    "en": {
+        "sub": "Official firmware 1.0.1.77 · board jx402_08 · builds the patched image; does not flash the watch",
+        "title_window": "CMF Watch 3 Pro patcher",
+        "s1": "Official input image",
+        "h1": "The original Nothing .bin (never modified)",
+        "browse": "Browse…",
+        "no_image": "No image selected.",
+        "s2": "Features to remove",
+        "h2": "Tick what you want disabled in the firmware",
+        "mark_all": "Mark all",
+        "unmark_all": "Clear all",
+        "n_sel": "{n} selected",
+        "details": "Details",
+        "hide": "Hide",
+        "s3": "Save patched image as",
+        "s4": "Messages",
+        "gen": "Build patched image",
+        "verify": "Verify an image…",
+        "ready": "Ready.",
+        "night": "Night mode",
+        "day": "Day mode",
+        "help": "How to flash: use the cmf-watch3pro-languages or cmf-watch-utils flasher; watch on the charger, hands off (~1 min).",
+        "img_ok": "Image OK: firmware {v} · board {b} · {n:,} B · sha256 {s}…",
+        "img_bad": "The image is not valid (see messages).",
+        "img_invalid": "Invalid image.",
+        "error": "Error.",
+        "working": "Working…",
+        "gen_working": "Building patched image…",
+        "ver_working": "Verifying image…",
+        "done": "Done: {n:,} B · sha256 {s}…",
+        "ver_ok": "Verification OK.",
+        "ver_bad": "Verification failed (see messages).",
+        "w_choose_in": "Choose the official input image first.",
+        "w_in_missing": "The input image does not exist.",
+        "i_none_marked": "No feature is marked to be removed.",
+        "d_title": "Patched image generated:\n\n{out}\n\nSHA-256: {sha}",
+        "d_err_title": "The image has errors; check the messages.",
+        "d_ok_title": "Verification passed.",
+        "f_invalid": "Invalid input image: ",
+        "log_generating": "Building patched image · remove: ",
+        "log_verifying": "Verifying AOTA image",
+        "log_error": "ERROR: ",
+    },
+    "feat": {
+        "es": {
+            "mygoals": "Aviso «My Goals» (meta diaria)",
+            "sedentary_reminder": "Recordatorio de sedentarismo",
+            "drink_reminder": "Recordatorio de beber agua",
+            "hr_warning": "Avisos de frecuencia cardiaca",
+            "spo2_warning": "Avisos de SpO₂ baja",
+            "stress_warning": "Avisos de estrés alto",
+            "sport_detection": "Detección automática de deporte",
+            "sin_ai_apps": "Apps de IA del menú (voz, noticias, transcripción)",
+            "sin_metas_actividad": "Metas en las pantallas de Actividad",
+        },
+        "en": {
+            "mygoals": "“My Goals” popup (daily goal)",
+            "sedentary_reminder": "Sedentary reminder",
+            "drink_reminder": "Drink water reminder",
+            "hr_warning": "Heart-rate warnings",
+            "spo2_warning": "Low SpO₂ warnings",
+            "stress_warning": "High stress warnings",
+            "sport_detection": "Automatic sport detection",
+            "sin_ai_apps": "AI apps in the menu (voice, news, transcription)",
+            "sin_metas_actividad": "Goals on Activity screens",
+        },
+    },
+}
+
+FEAT_DESC_EN = {
+    "mygoals": "Neutralises the 5 sends of the goal-achieved event (steps, distance, calories) with nop;nop.",
+    "sedentary_reminder": "Neutralises the two msgbox presentation calls (SEDENTARY_MSGBOX_ID 0x125) with nop;nop.",
+    "drink_reminder": "Neutralises the msgbox presentation call (DRINK_MSGBOX_ID 0x124) in the periodic _drinkTask_process task.",
+    "hr_warning": "Neutralises the high/low heart-rate warning msgbox (HR_WARNING_MSGBOX_ID 0x123).",
+    "spo2_warning": "Neutralises the low SpO2 warning msgbox (SPO2_WARNING_MSGBOX_ID 0x122).",
+    "stress_warning": "Neutralises the high stress warning msgbox (STRESS_WARNING_MSGBOX_ID 0x144).",
+    "sport_detection": "Neutralises the automatic sport detection msgbox (SPORT_DETECTION_MSGBOX_ID 0x13b).",
+    "sin_ai_apps": "Reorders the 30-app table so Voice Assistant, Essential News and recording transcription are hidden at the end.",
+    "sin_metas_actividad": "Activity screens stop showing goals: the goal getter returns 0 (no /5000, /16, /90).",
+}
+
+
+# ----------------------------------------------------------------------------
 # Interfaz Tk
 # ----------------------------------------------------------------------------
 def lanzar_gui():
@@ -142,232 +270,183 @@ def lanzar_gui():
     cfg = cargar_cfg()
     feats = cfg["features"]
 
-    # Paleta (inspirada en CMF / Nothing: negro, gris y rojo acento)
-    BG = "#f2f3f5"
-    CARD = "#ffffff"
-    INK = "#14161a"
-    MUTED = "#4b5563"
-    BORDER = "#e3e5e9"
-    ACCENT = "#e0002a"
-    ACCENT_DARK = "#b00122"
-    OK = "#0f9d58"
-    CONSOLE_BG = "#14161a"
-    CONSOLE_FG = "#d7dae0"
-    FONT = "Cantarell"
+    TEMAS = {
+        "claro": {
+            "BG": "#f2f3f5", "CARD": "#ffffff", "INK": "#14161a", "MUTED": "#4b5563",
+            "BORDER": "#e3e5e9", "ACCENT": "#e0002a", "ACCENT_DARK": "#b00122",
+            "OK": "#0f9d58",
+            "HEADER": "#101216", "HEADER_FG": "#ffffff", "HEADER_MUTED": "#9aa1ad",
+            "CONSOLE_BG": "#14161a", "CONSOLE_FG": "#d7dae0",
+            "ENTRY_BG": "#ffffff", "BTN_BG": "#ffffff", "BTN_ACTIVE": "#e9eaec",
+            "CHIP_BG": "#eef0f3", "CHIP_FG": "#4b5563",
+        },
+        "oscuro": {
+            "BG": "#15171c", "CARD": "#1e2128", "INK": "#eef0f4", "MUTED": "#9aa1ad",
+            "BORDER": "#2c3039", "ACCENT": "#ff3350", "ACCENT_DARK": "#d91c3b",
+            "OK": "#35c98a",
+            "HEADER": "#0c0d10", "HEADER_FG": "#ffffff", "HEADER_MUTED": "#8b919c",
+            "CONSOLE_BG": "#0e1014", "CONSOLE_FG": "#d7dae0",
+            "ENTRY_BG": "#14161b", "BTN_BG": "#272b33", "BTN_ACTIVE": "#333843",
+            "CHIP_BG": "#272b33", "CHIP_FG": "#b3bac5",
+        },
+    }
+
+    estado = {
+        "lang": "es",
+        "tema": "claro",
+        "in": str(IMAGEN_OFICIAL) if IMAGEN_OFICIAL.is_file() else "",
+        "out": str(IMAGEN_OFICIAL.with_name(IMAGEN_OFICIAL.stem + "_parcheada.bin")) if IMAGEN_OFICIAL.is_file() else "",
+        "out_auto": True,
+        "sel": {"mygoals"},
+        "exp": set(),
+        "log": [],
+        "status": None,
+        "busy": False,
+    }
+    datos = {"cfg": cfg, "blob_info": None}
+    widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
+               "count": None, "info": None, "b_gen": None, "b_ver": None,
+               "v_in": None, "v_out": None, "vars_feat": {}, "root": None}
 
     root = tk.Tk()
-    root.title(TITULO)
-    root.geometry("1000x820")
+    root.geometry("1000x840")
     root.minsize(880, 700)
-    root.configure(background=BG)
+    widgets["root"] = root
 
-    style = ttk.Style(root)
-    try:
-        style.theme_use("clam")
-    except Exception:
-        pass
-    style.configure("TFrame", background=BG)
-    style.configure("Card.TFrame", background=CARD)
-    style.configure("TLabel", background=CARD, foreground=INK, font=(FONT, 10))
-    style.configure("Muted.TLabel", background=CARD, foreground=MUTED, font=(FONT, 9))
-    style.configure("Step.TLabel", background=CARD, foreground=MUTED, font=(FONT, 10, "bold"))
-    style.configure("H2.TLabel", background=CARD, foreground=INK, font=(FONT, 12, "bold"))
-    style.configure("TCheckbutton", background=CARD, foreground=INK, font=(FONT, 10))
-    style.map("TCheckbutton", background=[("active", CARD)])
-    style.configure("TEntry", fieldbackground="#ffffff", bordercolor=BORDER, lightcolor=BORDER,
-                    darkcolor=BORDER, padding=6, font=(FONT, 10))
-    style.configure("Ghost.TButton", font=(FONT, 10), padding=(12, 6), background="#ffffff",
-                    foreground=INK, bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER)
-    style.map("Ghost.TButton", background=[("active", "#f0f1f3")])
+    def t(clave, **kw):
+        s = TEXTOS[estado["lang"]].get(clave, clave)
+        return s.format(**kw) if kw else s
 
-    def flat_button(parent, text, command, primary=False, small=False):
-        pad = (10, 4) if small else (16, 9)
-        f = (FONT, 9, "bold") if small else (FONT, 10, "bold")
-        b = tk.Button(parent, text=text, command=command, font=f, relief="flat", bd=0,
-                      padx=pad[0], pady=pad[1], cursor="hand2",
-                      bg=ACCENT if primary else "#ffffff",
-                      fg="#ffffff" if primary else INK,
-                      activebackground=ACCENT_DARK if primary else "#e9eaec",
-                      activeforeground="#ffffff" if primary else INK,
-                      highlightthickness=0)
-        if not primary:
-            b.configure(highlightthickness=1, highlightbackground=BORDER)
-        return b
+    def pal(clave):
+        return TEMAS[estado["tema"]][clave]
 
-    def card(parent, num, title, hint=None, expand=False):
-        wrap = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
-        wrap.pack(fill="both" if expand else "x", expand=expand, pady=(0, 12))
-        head = ttk.Frame(wrap, style="Card.TFrame")
-        head.pack(fill="x", padx=16, pady=(12, 8))
-        badge = tk.Label(head, text=str(num), bg=ACCENT, fg="#ffffff",
-                         font=(FONT, 9, "bold"), width=2, pady=1)
-        badge.pack(side="left", padx=(0, 10))
-        ttk.Label(head, text=title, style="H2.TLabel").pack(side="left")
-        if hint:
-            ttk.Label(head, text=hint, style="Muted.TLabel").pack(side="left", padx=(10, 0))
-        body = ttk.Frame(wrap, style="Card.TFrame")
-        body.pack(fill="both", expand=expand, padx=16, pady=(0, 14))
-        return body
+    # ---------------- rueda del ratón (sobre cualquier hijo del listado) ----
+    def _rueda(event):
+        canvas = widgets.get("canvas")
+        if canvas is None or not canvas.winfo_exists():
+            return
+        px, py = root.winfo_pointerxy()
+        cx, cy = canvas.winfo_rootx(), canvas.winfo_rooty()
+        if not (cx <= px < cx + canvas.winfo_width() and cy <= py < cy + canvas.winfo_height()):
+            return
+        num = getattr(event, "num", None)
+        if num == 4:
+            d = -1
+        elif num == 5:
+            d = 1
+        else:
+            d = -1 if getattr(event, "delta", 0) > 0 else 1
+        canvas.yview_scroll(d * 2, "units")
 
-    # ---- cabecera (banda oscura) -------------------------------------------
-    header = tk.Frame(root, bg="#101216")
-    header.pack(fill="x")
-    hinner = tk.Frame(header, bg="#101216")
-    hinner.pack(fill="x", padx=22, pady=16)
-    logo = tk.Canvas(hinner, width=40, height=40, bg="#101216", highlightthickness=0)
-    logo.pack(side="left", padx=(0, 12))
-    logo.create_rectangle(4, 4, 36, 36, fill=ACCENT, outline="")
-    logo.create_text(20, 20, text="CMF", fill="#ffffff", font=(FONT, 10, "bold"))
-    htext = tk.Frame(hinner, bg="#101216")
-    htext.pack(side="left", fill="x", expand=True)
-    tk.Label(htext, text=TITULO, bg="#101216", fg="#ffffff", font=(FONT, 19, "bold")).pack(anchor="w")
-    tk.Label(htext, text=SUBTITULO, bg="#101216", fg="#9aa1ad", font=(FONT, 9)).pack(anchor="w")
+    root.bind_all("<Button-4>", _rueda)
+    root.bind_all("<Button-5>", _rueda)
+    root.bind_all("<MouseWheel>", _rueda)
 
-    outer = tk.Frame(root, bg=BG)
-    outer.pack(fill="both", expand=True, padx=22, pady=16)
+    # ---------------- estado ---------------------------------------------------
+    def log(msg):
+        estado["log"].append(str(msg))
+        txt = widgets.get("txt")
+        if txt is not None and txt.winfo_exists():
+            txt.configure(state="normal")
+            txt.insert("end", str(msg) + "\n")
+            txt.see("end")
+            txt.configure(state="disabled")
 
-    datos = {"cfg": cfg, "blob_info": None, "out_auto": True, "ocupado": False}
+    def set_estado(texto, color_clave=None):
+        estado["status"] = (texto, color_clave)
+        if widgets.get("estado") is not None and widgets["estado"].winfo_exists():
+            widgets["estado"].configure(text=texto)
+            fill = pal(color_clave) if color_clave else pal("MUTED")
+            widgets["dot"].itemconfigure(widgets["dot_id"], fill=fill)
 
-    # ---- 1. imagen de entrada ------------------------------------------------
-    b1 = card(outer, 1, "Imagen oficial de entrada", "El .bin original de Nothing (no se modifica)")
-    row = ttk.Frame(b1, style="Card.TFrame")
-    row.pack(fill="x")
-    v_in = tk.StringVar()
-    e_in = ttk.Entry(row, textvariable=v_in, font=(FONT, 10))
-    e_in.pack(side="left", fill="x", expand=True)
+    def guardar_campos():
+        if widgets.get("v_in") is not None:
+            estado["in"] = widgets["v_in"].get()
+        if widgets.get("v_out") is not None:
+            estado["out"] = widgets["v_out"].get()
+
+    # ---------------- acciones -------------------------------------------------
+    def revisar_entrada():
+        ruta = estado["in"].strip()
+        if not ruta:
+            if widgets.get("info"):
+                widgets["info"].configure(text=t("no_image"))
+            return
+        if datos["blob_info"] and datos["blob_info"].get("path") == ruta:
+            info = datos["blob_info"]
+        else:
+            try:
+                info = inspeccionar(ruta, datos["cfg"])
+                info["path"] = ruta
+                datos["blob_info"] = info
+            except Exception as exc:  # noqa: BLE001
+                datos["blob_info"] = None
+                set_estado(t("img_bad"), "ACCENT")
+                if widgets.get("info"):
+                    widgets["info"].configure(text=t("img_invalid"))
+                log(t("f_invalid") + str(exc))
+                return
+        set_estado(t("img_ok", v=info["version"], b=info["board"], n=info["bytes"],
+                     s=info["sha256"][:16]), "OK")
+        if widgets.get("info"):
+            widgets["info"].configure(
+                text=f"{info['version']} · build {info['build']} · {info['board']} · "
+                     f"{info['bytes']:,} B · sha256 {info['sha256'][:16]}…")
 
     def elegir_entrada():
         p = filedialog.askopenfilename(
-            title="Elige la imagen oficial del firmware",
-            filetypes=[("Imagen AOTA", "*.bin"), ("Todos", "*")],
+            title=t("s1"),
+            filetypes=[("AOTA image", "*.bin"), ("All", "*")],
             initialdir=str(IMAGEN_OFICIAL.parent),
         )
         if p:
-            v_in.set(p)
-            if datos["out_auto"]:
-                v_out.set(str(Path(p).with_name(Path(p).stem + "_parcheada.bin")))
+            estado["in"] = p
+            if widgets.get("v_in"):
+                widgets["v_in"].set(p)
+            if estado["out_auto"] or not estado["out"]:
+                estado["out"] = str(Path(p).with_name(Path(p).stem + "_parcheada.bin"))
+                if widgets.get("v_out"):
+                    widgets["v_out"].set(estado["out"])
             revisar_entrada()
 
-    flat_button(row, "Examinar…", elegir_entrada).pack(side="left", padx=(8, 0))
-    info_lbl = ttk.Label(b1, text="Sin imagen seleccionada.", style="Muted.TLabel")
-    info_lbl.pack(anchor="w", pady=(8, 0))
-
-    # ---- 2. funciones a quitar ----------------------------------------------
-    b2 = card(outer, 2, "Funciones a quitar", "Marca lo que quieras desactivar del firmware", expand=True)
-    tb = ttk.Frame(b2, style="Card.TFrame")
-    tb.pack(fill="x", pady=(0, 8))
-    count_lbl = ttk.Label(tb, text="", style="Muted.TLabel")
-    count_lbl.pack(side="right")
-
-    list_wrap = tk.Frame(b2, bg=CARD)
-    list_wrap.pack(fill="both", expand=True)
-    canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=230)
-    sbar = ttk.Scrollbar(list_wrap, orient="vertical", command=canvas.yview)
-    inner = ttk.Frame(canvas, style="Card.TFrame", padding=(2, 2))
-    inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-    win = canvas.create_window((0, 0), window=inner, anchor="nw")
-    canvas.bind("<Configure>", lambda e: canvas.itemconfig(win, width=e.width))
-    canvas.configure(yscrollcommand=sbar.set)
-    canvas.pack(side="left", fill="both", expand=True)
-    sbar.pack(side="right", fill="y")
-    canvas.bind("<Button-4>", lambda e: canvas.yview_scroll(-1, "units"))
-    canvas.bind("<Button-5>", lambda e: canvas.yview_scroll(1, "units"))
-
-    vars_feat = {}
-    for feat in feats:
-        fid = feat["id"]
-        var = tk.BooleanVar(value=(fid == "mygoals"))
-        vars_feat[fid] = var
-        fila = tk.Frame(inner, bg=CARD, highlightthickness=0)
-        fila.pack(fill="x", pady=1)
-        cb = ttk.Checkbutton(fila, text=feat.get("title", fid), variable=var,
-                             command=lambda: actualizar_contador())
-        cb.pack(anchor="w")
-        detalle = fid
-        if feat.get("confidence"):
-            detalle += f"  · confianza {feat['confidence']}"
-        if feat.get("probado"):
-            detalle += "  · arranque probado, efecto no comprobado"
-        ttk.Label(fila, text="     " + feat.get("description", detalle), style="Muted.TLabel",
-                  wraplength=800).pack(anchor="w")
-        ttk.Label(fila, text="     id: " + fid, style="Muted.TLabel").pack(anchor="w")
+    def elegir_salida():
+        p = filedialog.asksaveasfilename(title=t("s3"), defaultextension=".bin",
+                                         filetypes=[("AOTA image", "*.bin")])
+        if p:
+            estado["out"] = p
+            estado["out_auto"] = False
+            if widgets.get("v_out"):
+                widgets["v_out"].set(p)
 
     def actualizar_contador():
-        n = sum(1 for v in vars_feat.values() if v.get())
-        count_lbl.configure(text=f"{n} seleccionada{'s' if n != 1 else ''}")
+        n = len(estado["sel"])
+        if widgets.get("count") is not None and widgets["count"].winfo_exists():
+            widgets["count"].configure(text=t("n_sel", n=n, s="" if estado["lang"] == "en" or n == 1 else "s"))
+
+    def alternar_var(var, fid):
+        def cb():
+            if var.get():
+                estado["sel"].add(fid)
+            else:
+                estado["sel"].discard(fid)
+            actualizar_contador()
+        return cb
 
     def marcar(valor):
-        for v in vars_feat.values():
-            v.set(valor)
+        estado["sel"] = {f["id"] for f in feats} if valor else set()
+        for fid, var in widgets.get("vars_feat", {}).items():
+            var.set(fid in estado["sel"])
         actualizar_contador()
 
-    flat_button(tb, "Marcar todas", lambda: marcar(True), small=True).pack(side="left")
-    flat_button(tb, "Quitar marcas", lambda: marcar(False), small=True).pack(side="left", padx=(6, 0))
-
-    # ---- 3. salida ------------------------------------------------------------
-    b3 = card(outer, 3, "Guardar imagen parcheada como")
-    row3 = ttk.Frame(b3, style="Card.TFrame")
-    row3.pack(fill="x")
-    v_out = tk.StringVar()
-    e_out = ttk.Entry(row3, textvariable=v_out, font=(FONT, 10))
-    e_out.pack(side="left", fill="x", expand=True)
-    e_out.bind("<Key>", lambda e: datos.update(out_auto=False))
-
-    def elegir_salida():
-        p = filedialog.asksaveasfilename(title="Guardar imagen parcheada", defaultextension=".bin",
-                                         filetypes=[("Imagen AOTA", "*.bin")])
-        if p:
-            v_out.set(p)
-            datos["out_auto"] = False
-
-    flat_button(row3, "Examinar…", elegir_salida).pack(side="left", padx=(8, 0))
-
-    # ---- acciones ---------------------------------------------------------------
-    fb = ttk.Frame(outer, style="TFrame")
-    fb.pack(fill="x", pady=(0, 10))
-    b_gen = flat_button(fb, "Generar imagen parcheada", lambda: generar_click(), primary=True)
-    b_gen.pack(side="left")
-    b_ver = flat_button(fb, "Verificar una imagen…", lambda: verificar_click())
-    b_ver.pack(side="left", padx=(10, 0))
-
-    # ---- estado -----------------------------------------------------------------
-    sb = ttk.Frame(outer, style="TFrame")
-    sb.pack(fill="x", pady=(0, 10))
-    dot = tk.Canvas(sb, width=12, height=12, bg=BG, highlightthickness=0)
-    dot.pack(side="left", padx=(2, 6))
-    dot_id = dot.create_oval(1, 1, 11, 11, fill=MUTED, outline="")
-    estado = tk.Label(sb, text="Listo.", bg=BG, fg=INK, font=(FONT, 10, "bold"))
-    estado.pack(side="left")
-
-    # ---- mensajes ---------------------------------------------------------------
-    b4 = card(outer, 4, "Mensajes", expand=True)
-    log_frame = tk.Frame(b4, bg=CARD)
-    log_frame.pack(fill="both", expand=True)
-    txt = tk.Text(log_frame, height=9, wrap="word", state="disabled",
-                  font=("Monospace", 9), relief="flat", background=CONSOLE_BG, foreground=CONSOLE_FG,
-                  insertbackground=CONSOLE_FG, padx=10, pady=8)
-    sb2 = ttk.Scrollbar(log_frame, orient="vertical", command=txt.yview)
-    txt.configure(yscrollcommand=sb2.set)
-    txt.pack(side="left", fill="both", expand=True)
-    sb2.pack(side="right", fill="y")
-
-    def log(msg):
-        txt.configure(state="normal")
-        txt.insert("end", str(msg) + "\n")
-        txt.see("end")
-        txt.configure(state="disabled")
-
-    def set_estado(texto, color=None):
-        estado.configure(text=texto)
-        dot.itemconfigure(dot_id, fill=color or MUTED)
-
-    def run_bg(work, done, busy_text="Trabajando…"):
-        if datos["ocupado"]:
+    def run_bg(work, done, busy_key="working"):
+        if estado["busy"]:
             return
-        datos["ocupado"] = True
-        b_gen.configure(state="disabled")
-        b_ver.configure(state="disabled")
-        set_estado(busy_text, ACCENT)
+        estado["busy"] = True
+        if widgets.get("b_gen"):
+            widgets["b_gen"].configure(state="disabled")
+        if widgets.get("b_ver"):
+            widgets["b_ver"].configure(state="disabled")
+        set_estado(t(busy_key), "ACCENT")
         res = {}
 
         def worker():
@@ -383,53 +462,41 @@ def lanzar_gui():
             if th.is_alive():
                 root.after(120, poll)
                 return
-            datos["ocupado"] = False
-            b_gen.configure(state="normal")
-            b_ver.configure(state="normal")
+            estado["busy"] = False
+            if widgets.get("b_gen"):
+                widgets["b_gen"].configure(state="normal")
+            if widgets.get("b_ver"):
+                widgets["b_ver"].configure(state="normal")
             if "err" in res:
-                set_estado("Error.", ACCENT)
-                log("ERROR: " + str(res["err"]))
-                messagebox.showerror(TITULO, str(res["err"]))
+                set_estado(t("error"), "ACCENT")
+                log(t("log_error") + str(res["err"]))
+                messagebox.showerror(t("title_window"), str(res["err"]))
             else:
                 done(res.get("ok"))
 
         root.after(120, poll)
 
-    def revisar_entrada():
-        ruta = v_in.get().strip()
-        if not ruta:
-            return
-        try:
-            info = inspeccionar(ruta, datos["cfg"])
-            datos["blob_info"] = info
-            set_estado(f"Imagen OK: firmware {info['version']} · board {info['board']} · "
-                       f"{info['bytes']:,} B · sha256 {info['sha256'][:16]}…", OK)
-            info_lbl.configure(text=f"{info['version']} · build {info['build']} · {info['board']} · "
-                                    f"{info['bytes']:,} B · sha256 {info['sha256'][:16]}…")
-        except Exception as exc:  # noqa: BLE001
-            datos["blob_info"] = None
-            set_estado("La imagen no es válida (ver mensajes).", ACCENT)
-            info_lbl.configure(text="Imagen no válida.")
-            log("Imagen de entrada no válida: " + str(exc))
-
     def generar_click():
-        ruta_in = v_in.get().strip()
-        ruta_out = v_out.get().strip()
+        guardar_campos()
+        ruta_in = estado["in"].strip()
+        ruta_out = estado["out"].strip()
         if not ruta_in:
-            messagebox.showwarning(TITULO, "Elige primero la imagen oficial de entrada.")
+            messagebox.showwarning(t("title_window"), t("w_choose_in"))
             return
         if not Path(ruta_in).is_file():
-            messagebox.showwarning(TITULO, "La imagen de entrada no existe.")
+            messagebox.showwarning(t("title_window"), t("w_in_missing"))
             return
         if not ruta_out:
             ruta_out = str(Path(ruta_in).with_name(Path(ruta_in).stem + "_parcheada.bin"))
-            v_out.set(ruta_out)
-        ids = [fid for fid, var in vars_feat.items() if var.get()]
+            estado["out"] = ruta_out
+            if widgets.get("v_out"):
+                widgets["v_out"].set(ruta_out)
+        ids = [f["id"] for f in feats if f["id"] in estado["sel"]]
         if not ids:
-            messagebox.showinfo(TITULO, "No hay ninguna función marcada para quitar.")
+            messagebox.showinfo(t("title_window"), t("i_none_marked"))
             return
         log("—" * 60)
-        log("Generando imagen parcheada · quitar: " + ", ".join(ids))
+        log(t("log_generating") + ", ".join(ids))
         res_holder = {}
 
         def work():
@@ -437,14 +504,14 @@ def lanzar_gui():
             return res_holder
 
         def done(res):
-            set_estado(f"Hecho: {res['bytes']:,} B · sha256 {res['sha256'][:16]}…", OK)
-            messagebox.showinfo(TITULO, "Imagen parcheada generada:\n\n" + res["out"] +
-                                "\n\nSHA-256: " + res["sha256"])
+            set_estado(t("done", n=res["bytes"], s=res["sha256"][:16]), "OK")
+            messagebox.showinfo(t("title_window"), t("d_title", out=res["out"], sha=res["sha256"]))
 
-        run_bg(work, done, "Generando imagen parcheada…")
+        run_bg(work, done, "gen_working")
 
     def verificar_click():
-        p = filedialog.askopenfilename(title="Verificar imagen AOTA", filetypes=[("Imagen AOTA", "*.bin"), ("Todos", "*")])
+        p = filedialog.askopenfilename(title=t("log_verifying"),
+                                       filetypes=[("AOTA image", "*.bin"), ("All", "*")])
         if not p:
             return
         log("—" * 60)
@@ -454,27 +521,270 @@ def lanzar_gui():
 
         def done(chk):
             if chk["errors"]:
-                set_estado("Verificación con errores (ver mensajes).", ACCENT)
-                messagebox.showwarning(TITULO, "La imagen tiene errores; mira los mensajes.")
+                set_estado(t("ver_bad"), "ACCENT")
+                messagebox.showwarning(t("title_window"), t("d_err_title"))
             else:
-                set_estado("Verificación OK.", OK)
-                messagebox.showinfo(TITULO, "Verificación correcta.")
+                set_estado(t("ver_ok"), "OK")
+                messagebox.showinfo(t("title_window"), t("d_ok_title"))
 
-        run_bg(work, done, "Verificando imagen…")
+        run_bg(work, done, "ver_working")
 
-    # pie de ayuda
-    ttk.Label(outer, text="Cómo flashear: usa el flasher de cmf-watch3pro-languages o cmf-watch-utils; "
-                          "reloj en el cargador y sin tocar (~1 min).",
-              background=BG, foreground=MUTED, font=(FONT, 8)).pack(anchor="w")
+    def cambiar_idioma(valor):
+        guardar_campos()
+        estado["lang"] = "en" if valor.startswith("English") else "es"
+        construir()
 
-    actualizar_contador()
+    def cambiar_tema():
+        guardar_campos()
+        estado["tema"] = "oscuro" if estado["tema"] == "claro" else "claro"
+        construir()
 
-    # valores iniciales
-    if IMAGEN_OFICIAL.is_file():
-        v_in.set(str(IMAGEN_OFICIAL))
-        v_out.set(str(IMAGEN_OFICIAL.with_name(IMAGEN_OFICIAL.stem + "_parcheada.bin")))
-        root.after(100, revisar_entrada)
+    # ---------------- construcción de la interfaz --------------------------------
+    def construir():
+        for w in root.winfo_children():
+            w.destroy()
+        widgets["canvas"] = None
+        widgets["txt"] = None
 
+        BG, CARD, INK, MUTED = pal("BG"), pal("CARD"), pal("INK"), pal("MUTED")
+        BORDER, ACCENT, ACCENT_DARK = pal("BORDER"), pal("ACCENT"), pal("ACCENT_DARK")
+        HEADER, HEADER_FG, HEADER_MUTED = pal("HEADER"), pal("HEADER_FG"), pal("HEADER_MUTED")
+        ENTRY_BG, BTN_BG, BTN_ACTIVE = pal("ENTRY_BG"), pal("BTN_BG"), pal("BTN_ACTIVE")
+        FONT = "Cantarell"
+
+        root.configure(background=BG)
+        root.title(t("title_window"))
+
+        style = ttk.Style(root)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure("TFrame", background=BG)
+        style.configure("TLabel", background=CARD, foreground=INK, font=(FONT, 10))
+        style.configure("TCheckbutton", background=CARD, foreground=INK, font=(FONT, 10))
+        style.map("TCheckbutton",
+                  background=[("active", CARD)],
+                  foreground=[("disabled", MUTED)])
+        style.configure("TEntry", fieldbackground=ENTRY_BG, foreground=INK, insertcolor=INK,
+                        bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER,
+                        padding=6, font=(FONT, 10))
+        style.configure("TScrollbar", background=CARD, troughcolor=CARD, bordercolor=CARD,
+                        arrowcolor=MUTED, lightcolor=CARD, darkcolor=CARD)
+        style.configure("Header.TCombobox", fieldbackground=HEADER, background=HEADER,
+                        foreground=HEADER_FG, arrowcolor=HEADER_FG, bordercolor=BORDER,
+                        lightcolor=BORDER, darkcolor=BORDER, padding=4, font=(FONT, 9))
+        style.map("Header.TCombobox",
+                  fieldbackground=[("readonly", HEADER), ("disabled", HEADER)],
+                  foreground=[("readonly", HEADER_FG)],
+                  selectbackground=[("readonly", HEADER)],
+                  selectforeground=[("readonly", HEADER_FG)],
+                  background=[("active", "#22252c"), ("pressed", "#22252c")])
+        root.option_add("*TCombobox*Listbox.background", HEADER)
+        root.option_add("*TCombobox*Listbox.foreground", HEADER_FG)
+        root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+        root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+
+        def flat_button(parent, text, command, primary=False, small=False):
+            padx_, pady_ = (10, 4) if small else (16, 9)
+            f = (FONT, 9, "bold") if small else (FONT, 10, "bold")
+            b = tk.Button(parent, text=text, command=command, font=f, relief="flat", bd=0,
+                          padx=padx_, pady=pady_, cursor="hand2",
+                          bg=ACCENT if primary else BTN_BG,
+                          fg="#ffffff" if primary else INK,
+                          activebackground=ACCENT_DARK if primary else BTN_ACTIVE,
+                          activeforeground="#ffffff" if primary else INK,
+                          disabledforeground=MUTED,
+                          highlightthickness=0)
+            if not primary:
+                b.configure(highlightthickness=1, highlightbackground=BORDER)
+            return b
+
+        def card(parent, num, title, hint=None, expand=False):
+            wrap = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
+            wrap.pack(fill="both" if expand else "x", expand=expand, pady=(0, 12))
+            head = tk.Frame(wrap, bg=CARD)
+            head.pack(fill="x", padx=16, pady=(12, 8))
+            tk.Label(head, text=str(num), bg=ACCENT, fg="#ffffff",
+                     font=(FONT, 9, "bold"), width=2, pady=1).pack(side="left", padx=(0, 10))
+            tk.Label(head, text=title, bg=CARD, fg=INK, font=(FONT, 12, "bold")).pack(side="left")
+            if hint:
+                tk.Label(head, text=hint, bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(10, 0))
+            body = tk.Frame(wrap, bg=CARD)
+            body.pack(fill="both", expand=expand, padx=16, pady=(0, 14))
+            return body
+
+        # ---- cabecera -----------------------------------------------------------
+        header = tk.Frame(root, bg=HEADER)
+        header.pack(fill="x")
+        hinner = tk.Frame(header, bg=HEADER)
+        hinner.pack(fill="x", padx=22, pady=14)
+        logo = tk.Canvas(hinner, width=42, height=42, bg=HEADER, highlightthickness=0)
+        logo.pack(side="left", padx=(0, 12))
+        logo.create_rectangle(3, 3, 39, 39, fill=ACCENT, outline="")
+        logo.create_text(21, 21, text="CMF", fill="#ffffff", font=(FONT, 9, "bold"))
+        htext = tk.Frame(hinner, bg=HEADER)
+        htext.pack(side="left", fill="x", expand=True)
+        tk.Label(htext, text=t("title_window"), bg=HEADER, fg=HEADER_FG,
+                 font=(FONT, 18, "bold")).pack(anchor="w")
+        tk.Label(htext, text=t("sub"), bg=HEADER, fg=HEADER_MUTED, font=(FONT, 9),
+                 wraplength=560, justify="left").pack(anchor="w")
+
+        hctl = tk.Frame(hinner, bg=HEADER)
+        hctl.pack(side="right")
+        ids = ["Español", "English"]
+        v_lang = tk.StringVar(value=ids[0] if estado["lang"] == "es" else ids[1])
+        lang_cb = ttk.Combobox(hctl, textvariable=v_lang, values=ids, state="readonly",
+                               width=9, font=(FONT, 9), style="Header.TCombobox")
+        lang_cb.pack(side="left", padx=(0, 8))
+        lang_cb.bind("<<ComboboxSelected>>", lambda e: cambiar_idioma(v_lang.get()))
+        tema_btn = tk.Button(hctl, text=("☀ " + t("day")) if estado["tema"] == "oscuro" else ("☾ " + t("night")),
+                             command=cambiar_tema, font=(FONT, 9), relief="flat", bd=0, padx=10, pady=5,
+                             cursor="hand2", bg="#22252c", fg="#ffffff", activebackground="#333843",
+                             activeforeground="#ffffff", highlightthickness=0)
+        tema_btn.pack(side="left")
+
+        outer = tk.Frame(root, bg=BG)
+        outer.pack(fill="both", expand=True, padx=22, pady=14)
+
+        # ---- 1. imagen -------------------------------------------------------------
+        b1 = card(outer, 1, t("s1"), t("h1"))
+        row = tk.Frame(b1, bg=CARD)
+        row.pack(fill="x")
+        v_in = tk.StringVar(value=estado["in"])
+        widgets["v_in"] = v_in
+        ttk.Entry(row, textvariable=v_in, font=(FONT, 10)).pack(side="left", fill="x", expand=True)
+        flat_button(row, t("browse"), elegir_entrada).pack(side="left", padx=(8, 0))
+        info_lbl = tk.Label(b1, text=t("no_image"), bg=CARD, fg=MUTED, font=(FONT, 9))
+        info_lbl.pack(anchor="w", pady=(8, 0))
+        widgets["info"] = info_lbl
+
+        # ---- 2. funciones ------------------------------------------------------------
+        b2 = card(outer, 2, t("s2"), t("h2"), expand=True)
+        tb = tk.Frame(b2, bg=CARD)
+        tb.pack(fill="x", pady=(0, 6))
+        flat_button(tb, t("mark_all"), lambda: marcar(True), small=True).pack(side="left")
+        flat_button(tb, t("unmark_all"), lambda: marcar(False), small=True).pack(side="left", padx=(6, 0))
+        count_lbl = tk.Label(tb, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
+        count_lbl.pack(side="right")
+        widgets["count"] = count_lbl
+
+        list_wrap = tk.Frame(b2, bg=CARD)
+        list_wrap.pack(fill="both", expand=True)
+        canvas = tk.Canvas(list_wrap, highlightthickness=0, background=CARD, height=260)
+        widgets["canvas"] = canvas
+        sbar = ttk.Scrollbar(list_wrap, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=CARD)
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        win = canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.bind("<Configure>", lambda e: canvas.itemconfig(win, width=e.width))
+        canvas.configure(yscrollcommand=sbar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sbar.pack(side="right", fill="y")
+
+        vars_feat = {}
+        for feat in feats:
+            fid = feat["id"]
+            titulo = TEXTOS["feat"][estado["lang"]].get(fid) or feat.get("title", fid)
+            desc = (FEAT_DESC_EN.get(fid, feat.get("description", ""))
+                    if estado["lang"] == "en" else feat.get("description", ""))
+            var = tk.BooleanVar(value=(fid in estado["sel"]))
+            vars_feat[fid] = var
+
+            fila = tk.Frame(inner, bg=CARD)
+            fila.pack(fill="x", pady=2)
+            top = tk.Frame(fila, bg=CARD)
+            top.pack(fill="x")
+            ttk.Checkbutton(top, variable=var, command=alternar_var(var, fid)).pack(side="left", anchor="n")
+            tk.Label(top, text=titulo, bg=CARD, fg=INK, font=(FONT, 10, "bold")).pack(side="left", anchor="w")
+            toggle = tk.Label(top, text="▸ " + t("details"), bg=CARD, fg=ACCENT,
+                              font=(FONT, 9, "bold"), cursor="hand2")
+            toggle.pack(side="right", padx=(0, 4))
+
+            detalle = tk.Frame(fila, bg=CARD)
+            tk.Label(detalle, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9),
+                     wraplength=780, justify="left").pack(anchor="w", padx=(26, 0), pady=(2, 0))
+            tk.Label(detalle, text="id: " + fid, bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                     font=("Monospace", 8), padx=6, pady=1).pack(anchor="w", padx=(26, 0), pady=(4, 2))
+
+            def alternar_detalle(det=detalle, tg=toggle, _fid=fid):
+                if det.winfo_manager():
+                    det.pack_forget()
+                    estado["exp"].discard(_fid)
+                    tg.configure(text="▸ " + t("details"))
+                else:
+                    det.pack(fill="x")
+                    estado["exp"].add(_fid)
+                    tg.configure(text="▾ " + t("hide"))
+                canvas.update_idletasks()
+                canvas.configure(scrollregion=canvas.bbox("all"))
+
+            toggle.bind("<Button-1>", lambda e, f=alternar_detalle: f())
+            if fid in estado["exp"]:
+                detalle.pack(fill="x")
+                toggle.configure(text="▾ " + t("hide"))
+
+        widgets["vars_feat"] = vars_feat
+
+        # ---- 3. salida ------------------------------------------------------------------
+        b3 = card(outer, 3, t("s3"))
+        row3 = tk.Frame(b3, bg=CARD)
+        row3.pack(fill="x")
+        v_out = tk.StringVar(value=estado["out"])
+        widgets["v_out"] = v_out
+        e_out = ttk.Entry(row3, textvariable=v_out, font=(FONT, 10))
+        e_out.pack(side="left", fill="x", expand=True)
+        e_out.bind("<Key>", lambda e: estado.update(out_auto=False))
+        flat_button(row3, t("browse"), elegir_salida).pack(side="left", padx=(8, 0))
+
+        # ---- acciones ---------------------------------------------------------------------
+        fb = tk.Frame(outer, bg=BG)
+        fb.pack(fill="x", pady=(0, 8))
+        b_gen = flat_button(fb, t("gen"), generar_click, primary=True)
+        b_gen.pack(side="left")
+        b_ver = flat_button(fb, t("verify"), verificar_click)
+        b_ver.pack(side="left", padx=(10, 0))
+        widgets["b_gen"], widgets["b_ver"] = b_gen, b_ver
+
+        # ---- estado ------------------------------------------------------------------------
+        sb = tk.Frame(outer, bg=BG)
+        sb.pack(fill="x", pady=(0, 8))
+        dot = tk.Canvas(sb, width=12, height=12, bg=BG, highlightthickness=0)
+        dot.pack(side="left", padx=(2, 6))
+        dot_id = dot.create_oval(1, 1, 11, 11, fill=MUTED, outline="")
+        estado_lbl = tk.Label(sb, text=t("ready"), bg=BG, fg=INK, font=(FONT, 10, "bold"))
+        estado_lbl.pack(side="left")
+        widgets["dot"], widgets["dot_id"], widgets["estado"] = dot, dot_id, estado_lbl
+
+        # ---- 4. mensajes ---------------------------------------------------------------------
+        b4 = card(outer, 4, t("s4"), expand=True)
+        log_frame = tk.Frame(b4, bg=CARD)
+        log_frame.pack(fill="both", expand=True)
+        txt = tk.Text(log_frame, height=7, wrap="word", state="disabled",
+                      font=("Monospace", 9), relief="flat", bd=0, highlightthickness=0,
+                      background=pal("CONSOLE_BG"),
+                      foreground=pal("CONSOLE_FG"), insertbackground=pal("CONSOLE_FG"),
+                      padx=10, pady=8)
+        sb2 = ttk.Scrollbar(log_frame, orient="vertical", command=txt.yview)
+        txt.configure(yscrollcommand=sb2.set)
+        txt.pack(side="left", fill="both", expand=True)
+        sb2.pack(side="right", fill="y")
+        widgets["txt"] = txt
+        if estado["log"]:
+            txt.configure(state="normal")
+            txt.insert("end", "\n".join(estado["log"]) + "\n")
+            txt.see("end")
+            txt.configure(state="disabled")
+
+        tk.Label(outer, text=t("help"), bg=BG, fg=MUTED, font=(FONT, 8)).pack(anchor="w")
+
+        actualizar_contador()
+        if estado["status"]:
+            set_estado(*estado["status"])
+        if estado["in"]:
+            root.after(80, revisar_entrada)
+
+    construir()
     root.mainloop()
 
 
