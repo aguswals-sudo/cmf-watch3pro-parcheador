@@ -90,6 +90,8 @@ Or with the GUI:
 python3 parcheador/gui.py
 ```
 
+![Step 3 - Features](screenshots/paso3.png)
+
 The wizard walks through: **1 Image** (download or pick the official .bin) →
 **2 Watch** (optional BLE scan to pick the device) → **3 Features** (presets,
 details, tick what to remove) → **4 Build** (output, history, comparison) →

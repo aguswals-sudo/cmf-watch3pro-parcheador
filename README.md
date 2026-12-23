@@ -1,20 +1,34 @@
-# cmf-watch3pro-tools — CMF Watch 3 Pro firmware patcher & live configurator
+# cmf-watch3pro-tools — wizard, firmware patcher & live configurator for the CMF Watch 3 Pro
 
 🇬🇧 English | [🇪🇸 Español](README.es.md)
 
-Tool to modify the official firmware **1.0.1.77** (board `jx402_08`) of the
-**CMF Watch 3 Pro** without touching Bluetooth or the watch: it reads the official
-image and writes a new one with the patches you choose.
+**CMF Watch 3 Pro Tools** is a desktop wizard for the **CMF Watch 3 Pro**
+(firmware **1.0.1.77**, board `jx402_08`). From one Tkinter window you can
+download the official image, hide the notifications and stock apps you don't
+want, build a patched image, **flash it over Bluetooth**, and toggle/schedule
+watch settings (Raise to wake, monitoring, DND…) — no vendor app required.
 
-It ships a **CLI**, a **GUI** (Tkinter) and a declarative patch catalogue
-(`features.json`): where each byte is patched, what must be there before (`expect`)
-and what gets written (`new`). Everything is re-verified and recomputed: `ACTH`
-header checksums of `app.bin`, internal and external `ota.xml`, `TEMP.bin`
-recompression and the `AOTA` container CRCs.
+It ships a **CLI** (`parcheador/parcheador.py`), the **GUI wizard**
+(`parcheador/gui.py`), a **live configurator** (`configurador/`) and a
+declarative patch catalogue (`parcheador/features.json`). Everything is
+re-verified and recomputed: `ACTH` checksums of `app.bin`, internal and external
+`ota.xml`, `TEMP.bin` recompression and the `AOTA` CRC headers.
 
 > **Status**: tested on a real CMF Watch 3 Pro with firmware 1.0.1.77
-> (`jx402_08`). Patching and flashing firmware is irreversible if you get it
-> wrong: keep a copy of the official image and read [Risks](#risks-and-recovery).
+> (`jx402_08`): patched image built, flashed and verified. Flashing is
+> irreversible if something goes wrong: keep a copy of the official image and
+> read [Risks and recovery](#risks-and-recovery).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Step 1 — Image](docs/screenshots/paso1.png) | ![Step 2 — Watch](docs/screenshots/paso2.png) |
+| **1 · Image** — download the official image or pick a local file (SHA-256 verified) | **2 · Watch** — BLE scan and pick the watch to flash |
+| ![Step 3 — Features](docs/screenshots/paso3.png) | ![Step 4 — Build](docs/screenshots/paso4.png) |
+| **3 · Features** — presets, collapsible details and individual checkboxes (grouped menu apps) | **4 · Build** — output path, progress bar, history and comparison with the official image |
+| ![Step 5 — Flash](docs/screenshots/paso5.png) | ![Configurator](docs/screenshots/configurador.png) |
+| **5 · Flash** — confirmation dialog and BLE flashing with progress | **Configurator** — live BLE settings, toggles and schedules (daemon) |
 
 ## Why
 
@@ -38,9 +52,13 @@ of waiting I patched the firmware myself.
 | `spo2_warning` | Low **SpO2** warning | 1 |
 | `stress_warning` | High **stress** warning | 1 |
 | `sport_detection` | Automatic **sport detection** popup | 2 |
-| `sin_ai_apps` | Hides **Voice Assistant**, **Essential News** and **Recording transcription** from the apps menu | 6 |
-| `app_*` (menu apps) | 18 individual checkboxes grouped as **Menu apps**: running coach, workout records, active score, Essential News, recording transcription, world clock, reminders, music, camera control, weather, breathing, voice assistant, stopwatch, timers, alarms, calculator, calendar, flashlight (dynamic: the app table is rebuilt for the ticked rows; cannot be combined with `sin_ai_apps`) | 1-6 |
+| `app_*` (menu apps) | 18 individual checkboxes grouped as **Menu apps**: running coach, workout records, active score, Essential News, recording transcription, world clock, reminders, music, camera control, weather, breathing, voice assistant, stopwatch, timers, alarms, calculator, calendar, flashlight (dynamic: the app table is rebuilt for the ticked rows) | 1-6 |
 | `sin_metas_actividad` | Activity screens stop showing goals (`/5000`, `/16`, `/90`) → goal `0` | 4 |
+
+`sin_ai_apps` remains available for the CLI as a quick shortcut for the three AI
+menu entries (voice assistant, Essential News, recording transcription); it
+writes the same app table, so the patcher refuses to combine it with the
+individual `app_*` checkboxes.
 
 All patches are minimal: flip `bl` → `nop;nop`, reorder the apps table or redirect
 a data pointer; `res.bin`, fonts, `sdfs_k` and the `<version>` fields in `ota.xml`
@@ -49,20 +67,19 @@ are **not** touched.
 ## Requirements
 
 - Python 3 (standard library only: `lzma`, `zlib`, `struct`, `json`, `tkinter`).
-  The GUI needs Tkinter (Fedora/Bazzite ship it; Debian/Ubuntu: `sudo apt install python3-tk`).
-- Optional for the live/BLE parts (wizard watch scan & flash, Configurator view,
-  `tools/`): `pip install bleak pycryptodome`. The patcher core stays stdlib-only.
+  Tkinter is needed for the GUI (Fedora/Bazzite ship it; Debian/Ubuntu:
+  `sudo apt install python3-tk`).
+- Optional for the BLE parts (wizard scan & flash, Configurator view, `tools/`):
+  `pip install bleak pycryptodome`.
 - The official image `JX402_w3pro_V1.0.1.77.bin` (SHA-256
-  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). The wizard's
-  step 1 downloads it (45 MB) and verifies the SHA-256 automatically; it is also on
-  Nothing Archive or in the
+  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). Step 1
+  downloads it (45 MB) and verifies the SHA-256 automatically. It is also on
+  Nothing Archive and in the
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) dumps
-  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). That repo is an **unofficial**
-  community mirror (AGPL-3.0, not affiliated with Nothing); the binary is Nothing's
-  proprietary firmware and is not redistributed here. Override the mirror with
-  `CMF_FIRMWARE_URL=...` or pick a local file.
-- **Flashing** needs a separate BLE flasher (see
-  [docs/remove-alerts.md](docs/remove-alerts.md#5-flashing)).
+  (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`). That repo is an
+  **unofficial** community mirror (AGPL-3.0, not affiliated with Nothing); the
+  binary is Nothing's proprietary firmware and is not redistributed here.
+  Override the mirror with `CMF_FIRMWARE_URL=...` or pick a local file.
 
 Check your image first:
 
@@ -71,11 +88,124 @@ sha256sum JX402_w3pro_V1.0.1.77.bin
 # must print: cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352
 ```
 
+## Quick start (GUI wizard)
+
+```bash
+python3 parcheador/gui.py
+```
+
+The window has two views in the header: **Wizard** and **Configurator**, plus a
+Spanish/English selector, night/day mode (remembered in
+`~/.config/cmf-watch/parcheador-ui.json`) and a link to the repository.
+
+### 1 · Image
+
+![Step 1](docs/screenshots/paso1.png)
+
+Press **Download official image (45 MB)** (the default source is the unofficial
+`fmctools/cmf-watch-utils` mirror; the SHA-256 is verified and an error is shown
+if it doesn't match) or **Browse…** to pick the `.bin` you already have. Once
+the image is valid the status line shows firmware, build, board, size and hash.
+
+### 2 · Watch
+
+![Step 2](docs/screenshots/paso2.png)
+
+Put the watch on the charger, wake its screen and disconnect phone Bluetooth
+(only one BLE session at a time), then press **Scan for watches** and pick your
+`CMF Watch 3 Pro-XXXX`. If it doesn't appear, the wizard first drops stale
+BlueZ connections to the bonded watch.
+
+### 3 · Features
+
+![Step 3](docs/screenshots/paso3.png)
+
+Tick what you want to remove. There are presets (*Alerts only* / *All* /
+*None*), every feature has a collapsible **Details** panel, and the menu apps
+are grouped under **Menu apps** with one checkbox per app. Picking any subset
+rebuilds the app table, loop counts and gates at build time.
+
+### 4 · Build
+
+![Step 4](docs/screenshots/paso4.png)
+
+Choose the output path (cannot overwrite the input), press **Build patched
+image** and watch the progress bar. The result is compared against the official
+image, the last five builds are kept in `~/.config/cmf-watch/history.json`
+(**Repeat last**), and **Open folder** / **Verify an image…** are one click
+away.
+
+### 5 · Flash
+
+![Step 5](docs/screenshots/paso5.png)
+
+Only if the built image is right. Confirm the dialog and the image is uploaded
+over BLE (`tools/cmf_client.py`, needs `bleak` + `pycryptodome`). The **Messages**
+box shows `[BLE]` lines (MTU, version, auth, transfer, final `a041` ack). On
+Linux/BlueZ notifications arrive twice; the client deduplicates them (otherwise
+the watch rejects the image with `a041 = 00` and stays on the QR/update screen,
+version `0.0.1.77`). Keep the official image to recover if anything goes wrong.
+
+> Flashing from the GUI is optional: `parcheador/gui.py` never touches the
+> watch unless you press the flash button, and the patcher core stays
+> standard-library only.
+
+## Quick start (CLI)
+
+```bash
+# 1. List features and their status
+python3 parcheador/parcheador.py list
+
+# 2. Generate an image without the alerts and apps you don't want
+python3 parcheador/parcheador.py build \
+  --image JX402_w3pro_V1.0.1.77.bin \
+  --disable mygoals,sedentary_reminder,drink_reminder,hr_warning,spo2_warning,stress_warning,sport_detection,app_music \
+  --out my_watch_clean.bin
+
+# 3. Verify the generated image
+python3 parcheador/parcheador.py verify my_watch_clean.bin
+```
+
+`--enable` reverts patches (restores original bytes). `build` is idempotent: if
+the image is already in the requested state it is copied verbatim.
+
+## Live configurator (BLE settings & schedules)
+
+![Configurator](docs/screenshots/configurador.png)
+
+The **Configurator** view (or `python3 configurador/configurador.py`) changes
+safe settings over BLE without reflashing:
+
+| Setting | Values | Cmd | Schedulable |
+|---|---|---|---|
+| `raise-to-wake` | `on` / `off` | `0x0062/0x0001` | yes |
+| `hr-monitoring` | `on` / `off` | `0x009b/0x0001` (type 1) | yes |
+| `spo2-monitoring` | `on` / `off` | `0x009b/0x0001` (type 2) | yes |
+| `stress-monitoring` | `on` / `off` | `0x009b/0x0001` (type 4) | yes |
+| `dnd` | `on` / `off` | `0x0099/0x0001` | yes |
+| `time-format` | `24h` / `12h` | `0x005f/0x0001` | — |
+| `length-unit` | `metric` / `imperial` | `0xffff/0x9067` | — |
+| `temp-unit` | `celsius` / `fahrenheit` | `0xffff/0x9068` | — |
+| `find-watch` | `ring` | `0x005d/0x0001` | — |
+
+```bash
+# toggle right now
+python3 configurador/configurador.py set raise-to-wake on
+# save a schedule per setting (several allowed) and run the daemon
+python3 configurador/configurador.py schedule set --ajuste raise-to-wake --on 07:00 --off 23:00
+python3 configurador/configurador.py daemon
+```
+
+Schedules live in `~/.config/cmf-watch/config.json`. A systemd user unit example
+and the full guide are in [docs/configurador.md](docs/configurador.md) (English)
+and [docs/programar-ajustes.md](docs/programar-ajustes.md) (Español). The daemon
+applies every saved schedule at its transitions; it needs the PC awake and the
+watch advertising (see Limitations in the docs).
+
 ## Safety
 
-- **Does not touch the watch**: the patcher only reads the input image and writes a
-  new one; no BLE, no subprocesses, never overwrites the input (`--out` cannot be
-  the same file as `--image`).
+- **Patcher does not touch the watch**: `parcheador.py` and the wizard's build
+  step only read the input image and write a new one; never overwrites the input.
 - **Mandatory `expect`**: every patch checks the original bytes; if the image is
   not exactly 1.0.1.77 the build fails and nothing is written.
 - **Chained verification**: recomputes ACTH, internal/external `ota.xml`, `TEMP`
@@ -84,48 +214,8 @@ sha256sum JX402_w3pro_V1.0.1.77.bin
   tools. `.gitignore` excludes `*.bin`.
 - **Idempotent**: building twice with the same features gives the same output;
   `--enable` restores the original bytes.
-
-## Quick start (CLI)
-
-```bash
-# 1. List features and their status
-python3 parcheador/parcheador.py list
-
-# 2. Generate an image without the alerts you don't want
-python3 parcheador/parcheador.py build \
-  --image JX402_w3pro_V1.0.1.77.bin \
-  --disable mygoals,sedentary_reminder,drink_reminder,hr_warning,spo2_warning,stress_warning,sport_detection \
-  --out my_watch_no_alerts.bin
-
-# 3. Verify the generated image
-python3 parcheador/parcheador.py verify my_watch_no_alerts.bin
-```
-
-`--enable` reverts patches (restores original bytes). `build` is idempotent: if
-the image is already in the requested state it is copied verbatim.
-
-## Quick start (GUI)
-
-```bash
-python3 parcheador/gui.py
-```
-
-Tkinter window: a 5-step wizard
-
-1. **Image** — download the official image (SHA-256 verified) or browse to it.
-2. **Watch** — BLE scan for CMF watches and pick the one to flash.
-3. **Features** — presets (*Alerts only* / *All* / *None*), collapsible details.
-4. **Build** — output path, progress bar, *Open folder*, last-build history
-   (`~/.config/cmf-watch/history.json`, *Repeat last*) and a comparison with the
-   official image (which features are disabled).
-5. **Flash** — confirmation dialog, then BLE flashing (`tools/cmf_client.py`);
-   needs `bleak` + `pycryptodome`.
-
-The header has Spanish/English, night/day mode (remembered in
-`~/.config/cmf-watch/parcheador-ui.json`), the **Configurator** view (Raise to
-wake + schedule over BLE) and a link to the repository. The patcher core stays
-standard-library only. For testing, `CMF_TOOLS_STEP=1..5` and
-`CMF_TOOLS_VIEW=config` select the initial wizard step/view.
+- **Overlap guard**: two features writing the same address are rejected with a
+  clear error.
 
 ## How it works
 
@@ -136,34 +226,32 @@ Each feature is a list of patches `{va, expect, new}`:
   so an image from another version cannot be corrupted).
 - `new`: replacement bytes.
 
+Menu-app checkboxes are dynamic (`"group": "apps_menu"` in `features.json`):
+at build time the patcher rebuilds the 30-row app table (visible rows first,
+hidden rows at the end), adjusts the four loop counts and reindexes the three
+gates (ChatGPT, women's health, Essential News) from `apps_menu` metadata.
+
 The patcher extracts `app.bin` from `TEMP.bin` (compressed inner AOTA), applies the
 patches, recomputes the checksums and rebuilds the full image. Format details and
 how the patches were found: [docs/remove-alerts.md](docs/remove-alerts.md) (English)
 or [docs/quitar-avisos.md](docs/quitar-avisos.md) (Español).
-
-Not every annoyance needs a firmware patch: «Raise to wake» is a plain BLE
-setting (`0x0062/0x0001`), so it can be toggled and scheduled from a PC with
-`tools/raise_to_wake.py` — see
-[docs/schedule-raise-to-wake.md](docs/schedule-raise-to-wake.md).
-
-Live configuration and scheduling live in `configurador/`:
-`python3 configurador/configurador.py list|set|schedule|apply|daemon` and the
-Tk window `python3 configurador/gui.py` — see
-[docs/configurador.md](docs/configurador.md).
 
 ## How the patches were found (short version)
 
 Alerts are `msgbox` dialogs. Searching `app.strings` for the ids
 (`GOAL_COMPLETE_MSGBOX_ID`, `SEDENTARY_MSGBOX_ID`, `DRINK_MSGBOX_ID`,
 `HR_WARNING_MSGBOX_ID`, …) locates the code that shows them; the call to the common
-msgbox presenter (`bl 0x101d6eba`) is replaced with `nop; nop`.
+msgbox presenter (`bl 0x101d6eba`) is replaced with `nop; nop`. Menu apps come
+from the 30×12-byte table at `0x10215788`, whose rows point to views or launcher
+functions.
 
 ## Risks and recovery
 
 - A wrong patch can leave the watch boot-looping or with a black screen. **Always
   keep the official image** so you can go back.
 - If the watch ends up on the QR update screen (version `0.0.1.77`), reflash the
-  official image or a known-good one.
+  official image or a known-good one; the wizard detects `0.x.y.z` and uses
+  `1.x.y.z` for the flash request.
 - Do not change `<version>` in `ota.xml`: the watch runs `ver_chk`/`res_chk` at
   boot and stays on the update screen otherwise.
 - Patches are verified for **1.0.1.77**; other versions have different addresses
@@ -206,19 +294,18 @@ If this saved you some annoyance, you can invite me to a coffee (completely opti
 ├── parcheador/
 │   ├── parcheador.py   CLI: list / build / verify
 │   ├── gui.py          Tkinter wizard + Configurator view
-│   ├── features.json   patch catalogue
+│   ├── features.json   patch catalogue (+ apps_menu metadata)
 │   └── repack.py       AOTA/TEMP parse & rebuild (from cmf-watch3pro-languages, AGPL)
-├── docs/
-│   ├── remove-alerts.md   step-by-step guide (English)
-│   ├── quitar-avisos.md   guía paso a paso (Español)
-│   ├── schedule-raise-to-wake.md  BLE «Raise to wake» + scheduling (English)
-│   ├── programar-raise-to-wake.md  ídem en Español
-│   ├── configurador.md / programar-ajustes.md  live configurator CLI/daemon (EN/ES)
-├── tools/              optional BLE helpers (need bleak + pycryptodome)
 ├── configurador/
-│   ├── configurador.py CLI + lógica de ajustes del reloj por BLE y horarios
-│   └── gui.py          ventana Tkinter del configurador
-├── tests/              tests stdlib del configurador (unittest)
+│   ├── configurador.py CLI + BLE settings/schedules logic (daemon)
+│   └── gui.py          standalone Tkinter configurator (older window)
+├── tools/              optional BLE helpers (need bleak + pycryptodome)
+├── docs/
+│   ├── screenshots/    wizard & configurator screenshots
+│   ├── remove-alerts.md / quitar-avisos.md          step-by-step guide (EN/ES)
+│   ├── schedule-raise-to-wake.md / programar-raise-to-wake.md  Raise to wake BLE (EN/ES)
+│   └── configurador.md / programar-ajustes.md       live configurator CLI/daemon (EN/ES)
+├── tests/              stdlib unittest suite (unittest discover -s tests)
 ├── LICENSE             AGPL-3.0-or-later
-└── README.md
+└── README.md / README.es.md
 ```
