@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import os
 import struct
+import sys
 import time
 
 from bleak import BleakScanner, BleakClient
@@ -11,6 +12,16 @@ import cmf_ble as P
 
 UUID_FFD2 = "0000ffd2-0000-1000-8000-00805f9b34fb"
 AUTHKEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "authkey.hex")
+
+
+def _authkey_alt() -> str:
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
+        return os.path.join(base, "cmf-watch", "authkey.hex")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"), "Library", "Application Support", "cmf-watch", "authkey.hex")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(base, "cmf-watch", "authkey.hex")
 
 
 def log(msg):
@@ -333,12 +344,22 @@ class CmfClient:
     # ---- authkey persistence ----
     def _load_authkey(self):
         try:
-            return bytes.fromhex(open(AUTHKEY_FILE).read().strip())
+            for ruta in (AUTHKEY_FILE, _authkey_alt()):
+                if os.path.isfile(ruta):
+                    return bytes.fromhex(open(ruta).read().strip())
         except Exception:
-            return None
+            pass
+        return None
 
     def _save_authkey(self, key):
         # The key lets anyone within BLE range authenticate as this computer, keep it private.
-        fd = os.open(AUTHKEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(key.hex())
+        for ruta in (AUTHKEY_FILE, _authkey_alt()):
+            try:
+                os.makedirs(os.path.dirname(ruta), exist_ok=True)
+                fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    f.write(key.hex())
+                return
+            except OSError:
+                continue
+        raise RuntimeError("no se pudo guardar authkey.hex")

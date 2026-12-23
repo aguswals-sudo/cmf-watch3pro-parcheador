@@ -84,6 +84,24 @@ are **not** touched.
   redistributed here. Override the source with `CMF_FIRMWARE_URL=...` or pick a
   local file.
 
+### Cross-platform notes
+
+- **Patcher (CLI + Tkinter GUI)**: works on Linux, Windows and macOS (Python 3 +
+  Tkinter; on Windows/macOS use the python.org or Homebrew Python which ships
+  Tkinter).
+- **BLE parts** (`bleak` + `pycryptodome`): `pip install bleak pycryptodome`
+  (Windows: `py -m pip ...`). Everything was validated on Linux/BlueZ with a real
+  watch; Windows (WinRT) and macOS (CoreBluetooth) should work but flashing is
+  untested there.
+- The `bluetoothctl` cleanup before scanning/flashing is Linux-only and is
+  skipped automatically elsewhere; the systemd unit helper is Linux-only.
+- Config, profiles and history live in `~/.config/cmf-watch` on Linux,
+  `~/Library/Application Support/cmf-watch` on macOS and
+  `%APPDATA%\cmf-watch` on Windows. `authkey.hex` is kept next to `tools/` and
+  falls back to the config dir if the repo is not writable.
+- Desktop notifications use `notify-send` (Linux) or `osascript` (macOS); on
+  Windows they are skipped.
+
 Check your image first:
 
 ```bash

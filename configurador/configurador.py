@@ -28,7 +28,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tools"))
 
-CONFIG_DEFECTO = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "cmf-watch" / "config.json"
+def dir_config() -> Path:
+    """Directorio de configuración según el sistema (Linux/macOS/Windows)."""
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+        return base / "cmf-watch"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "cmf-watch"
+    return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "cmf-watch"
+
+
+CONFIG_DEFECTO = dir_config() / "config.json"
 
 # Catálogo de ajustes. Cada uno: comando (cmd1, cmd2) de Gadgetbridge y bytes.
 AJUSTES = {
@@ -435,10 +445,15 @@ def esperar_y_aplicar(cfg: dict, key_file=None, dormir=time.sleep, log=print) ->
 
 def _notificar(texto: str) -> None:
     """Aviso de escritorio opcional (notify-send) si está disponible."""
-    exe = shutil.which("notify-send")
-    if not exe:
-        return
     try:
+        if sys.platform == "darwin":
+            script = f'display notification {json.dumps(texto)} with title "CMF Watch 3 Pro Tools"'
+            subprocess.run(["osascript", "-e", script], timeout=5,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        exe = shutil.which("notify-send")
+        if not exe:
+            return
         subprocess.run([exe, "CMF Watch 3 Pro Tools", texto], timeout=5,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:

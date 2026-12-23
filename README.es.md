@@ -85,6 +85,25 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
   redistribuye aquí. Cambia la fuente con `CMF_FIRMWARE_URL=...` o elige un
   archivo local.
 
+### Compatibilidad entre sistemas
+
+- **Parcheador (CLI + GUI Tkinter)**: funciona en Linux, Windows y macOS
+  (Python 3 + Tkinter; en Windows/macOS usa el Python de python.org o Homebrew,
+  que incluye Tkinter).
+- **Partes BLE** (`bleak` + `pycryptodome`): `pip install bleak pycryptodome`
+  (Windows: `py -m pip ...`). Todo se validó en Linux/BlueZ con reloj real;
+  debería funcionar en Windows (WinRT) y macOS (CoreBluetooth), pero el flasheo
+  no está probado ahí.
+- La limpieza con `bluetoothctl` antes de escanear/flashear es solo Linux y se
+  omite automáticamente en otros sistemas; la unidad systemd también es solo
+  Linux.
+- La config, perfiles e historial viven en `~/.config/cmf-watch` (Linux),
+  `~/Library/Application Support/cmf-watch` (macOS) y `%APPDATA%\cmf-watch`
+  (Windows). `authkey.hex` se guarda junto a `tools/` y pasa al directorio de
+  config si el repo no es escribible.
+- Los avisos de escritorio usan `notify-send` (Linux) u `osascript` (macOS); en
+  Windows se omiten.
+
 Comprueba que la imagen es la correcta antes de usarla:
 
 ```bash

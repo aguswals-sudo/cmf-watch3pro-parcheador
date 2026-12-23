@@ -161,6 +161,10 @@ class TestConfiguradorAmpliado(unittest.TestCase):
 
 
 class TestNotificacionYEstado(unittest.TestCase):
+    def test_dir_config(self):
+        d = C.dir_config()
+        self.assertEqual(d.name, "cmf-watch")
+        self.assertTrue(str(d).endswith("cmf-watch"))
     def test_titulo_notificacion_corto(self):
         n = C._payload_notificacion("Ajuste guardado", "x")
         tl = n[6]

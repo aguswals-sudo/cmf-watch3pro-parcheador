@@ -28,7 +28,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
@@ -738,6 +738,13 @@ def lanzar_gui():
     }
 
     def _prefs_path(nombre):
+        if CFG is not None and hasattr(CFG, "dir_config"):
+            return CFG.dir_config() / nombre
+        if os.name == "nt":
+            base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+            return base / "cmf-watch" / nombre
+        if sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "cmf-watch" / nombre
         return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "cmf-watch" / nombre
 
     PREFS = _prefs_path("parcheador-ui.json")
