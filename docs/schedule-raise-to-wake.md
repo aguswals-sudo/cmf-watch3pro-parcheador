@@ -67,10 +67,11 @@ and two `.timer` units (`OnCalendar=*-*-* 23:00:00` / `07:00:00`).
   Gadgetbridge after using the tool.
 
 - **Confirmed on a physical watch** (fw 1.0.1.77): ON lights the screen on
-  wrist raise, OFF does not. With the tool, wait for the watch echo (the script
-  does); if you use Gadgetbridge instead, the same toggle lives in
-  Settings → Device settings → Pantalla → «Activar pantalla al levantar»
-  (Display → Lift to wake), and Gadgetbridge waits for the echo too.
+  wrist raise, OFF does not. The watch applies the setting even if it doesn't
+  echo the command back to this client (Gadgetbridge does get the echo; the
+  script waits briefly for it and continues). If you use Gadgetbridge, the
+  same toggle lives in Settings → Device settings → Pantalla → «Activar
+  pantalla al levantar» (Display → Lift to wake).
 - **One BLE session**: if the phone is connected the tool cannot reach the
   watch. A scheduled run must happen while the phone is out of range or its
   Bluetooth is off — for most people the watch is next to the phone, which

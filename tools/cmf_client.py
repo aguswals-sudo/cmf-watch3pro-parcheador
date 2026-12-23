@@ -202,7 +202,8 @@ class CmfClient:
 
     async def _session_from_secret(self, secret):
         self.key = secret
-        await self.send_cmd(P.AUTH_PHONE_NAME, bytes([P.A5]) + b"MacFlasher")
+        phone_name = os.environ.get("CMF_PHONE_NAME", "MacFlasher").encode()
+        await self.send_cmd(P.AUTH_PHONE_NAME, bytes([P.A5]) + phone_name)
         log("  >>> if a pairing prompt appears on the Mac or the watch, ACCEPT it now")
         await self.expect(P.AUTH_WATCH_MAC, timeout=75.0)
         await self.send_cmd(P.AUTH_NONCE_REQUEST, bytes([P.A5]))

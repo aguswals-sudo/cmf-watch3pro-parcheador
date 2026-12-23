@@ -27,7 +27,7 @@ def main(argv=None) -> int:
     except Exception as exc:  # noqa: BLE001 - CLI entry point
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"Raise to wake -> {args.state.upper()} (confirmed by watch)")
+    print(f"Raise to wake -> {args.state.upper()} (sent)")
     return 0
 
 

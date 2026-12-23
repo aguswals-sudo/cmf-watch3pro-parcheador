@@ -118,8 +118,13 @@ async def _enviar_async(address: str, ajuste: str, valor: str, key_file=None) ->
     try:
         await client.authenticate()
         await client.send_cmd(cmd, _payload(ajuste, valor))
-        # El reloj devuelve acuse con el mismo comando; esperarlo antes de cerrar.
-        await client.expect(cmd, timeout=10.0)
+        # El reloj aplica el ajuste pero (a diferencia de Gadgetbridge) no
+        # siempre devuelve acuse a este cliente; esperar un poco antes de cerrar.
+        try:
+            await client.expect(cmd, timeout=1.5)
+        except (asyncio.TimeoutError, TimeoutError):
+            pass
+        await asyncio.sleep(0.5)
     finally:
         await client.disconnect()
 
@@ -210,7 +215,7 @@ def main(argv=None) -> int:
             print("error: falta la dirección del reloj (--address o 'address' en la config)", file=sys.stderr)
             return 2
         enviar_ajuste(address, args.ajuste, args.valor, key_file)
-        print(f"{args.ajuste} -> {args.valor} (confirmado por el reloj)")
+        print(f"{args.ajuste} -> {args.valor} (enviado)")
         return 0
 
     if args.cmd == "schedule":
