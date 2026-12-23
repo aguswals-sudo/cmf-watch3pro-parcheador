@@ -351,6 +351,25 @@ TEXTOS = {
         "check_upd": "¿Nueva versión?",
         "upd_ok": "Estás en la última versión ({v}).",
         "upd_new": "Hay versión nueva: {v} (tienes {actual}).",
+        "cfg_cat_screen": "PANTALLA",
+        "cfg_cat_health": "SALUD",
+        "cfg_cat_notif": "NOTIFICACIONES",
+        "cfg_cat_watch": "RELOJ",
+        "cfg_cat_tools": "UTILIDADES",
+        "cfg_name_raise_to_wake": "Levantar para encender",
+        "cfg_name_hr_monitoring": "Pulso continuo",
+        "cfg_name_spo2_monitoring": "Oxígeno en sangre (SpO2)",
+        "cfg_name_stress_monitoring": "Estrés continuo",
+        "cfg_name_dnd": "No molestar",
+        "cfg_name_standing_reminder": "Recordatorio de movimiento",
+        "cfg_name_hydration_reminder": "Recordatorio de agua",
+        "cfg_name_time_format": "Formato de hora",
+        "cfg_name_length_unit": "Unidades de distancia",
+        "cfg_name_temp_unit": "Unidad de temperatura",
+        "cfg_name_find_watch": "Encontrar reloj",
+        "cfg_name_heart_alerts": "Avisos de pulso y SpO2",
+        "cfg_sched_title": "Programación automática (daemon en el PC)",
+        "cfg_id": "ajuste",
         "s7": "Mensajes",
         "ready": "Listo.",
         "night": "Modo nocturno / diurno",
@@ -451,7 +470,7 @@ TEXTOS = {
         "cfg_on": "Turn on (HH:MM):",
         "cfg_off": "Turn off (HH:MM):",
         "cfg_save": "Save schedule",
-        "cfg_apply": "Apply per schedule",
+        "cfg_apply": "Apply schedule now",
         "cfg_on_now": "Turn on now",
         "cfg_off_now": "Turn off now",
         "cfg_saved": "Schedule saved.",
@@ -470,6 +489,25 @@ TEXTOS = {
         "check_upd": "New version?",
         "upd_ok": "You are on the latest version ({v}).",
         "upd_new": "New version available: {v} (you have {actual}).",
+        "cfg_cat_screen": "DISPLAY",
+        "cfg_cat_health": "HEALTH",
+        "cfg_cat_notif": "NOTIFICATIONS",
+        "cfg_cat_watch": "WATCH",
+        "cfg_cat_tools": "TOOLS",
+        "cfg_name_raise_to_wake": "Lift to wake",
+        "cfg_name_hr_monitoring": "Continuous heart rate",
+        "cfg_name_spo2_monitoring": "Blood oxygen (SpO2)",
+        "cfg_name_stress_monitoring": "Continuous stress",
+        "cfg_name_dnd": "Do not disturb",
+        "cfg_name_standing_reminder": "Move reminder",
+        "cfg_name_hydration_reminder": "Drink water reminder",
+        "cfg_name_time_format": "Time format",
+        "cfg_name_length_unit": "Distance units",
+        "cfg_name_temp_unit": "Temperature unit",
+        "cfg_name_find_watch": "Find watch",
+        "cfg_name_heart_alerts": "Heart rate & SpO2 alerts",
+        "cfg_sched_title": "Automatic schedule (daemon on the PC)",
+        "cfg_id": "setting",
         "s7": "Messages",
         "ready": "Ready.",
         "night": "Night / day mode",
@@ -558,6 +596,22 @@ TEXTOS = {
         },
     },
 }
+
+CFG_DESC_EN = {
+    "raise-to-wake": "Light the screen when you raise your wrist (WAKE_ON_WRIST_RAISE).",
+    "hr-monitoring": "Continuous heart-rate monitoring (type 1).",
+    "spo2-monitoring": "Continuous blood oxygen (SpO2) monitoring (type 2).",
+    "stress-monitoring": "Continuous stress monitoring (type 4).",
+    "dnd": "Do not disturb mode (DO_NOT_DISTURB).",
+    "standing-reminder": "Sedentary reminder (\u00abmove\u00bb); fixed 60 min threshold.",
+    "hydration-reminder": "Drink water reminder; fixed 60 min period.",
+    "time-format": "Clock format (24h or 12h).",
+    "length-unit": "Distance units (metric or imperial).",
+    "temp-unit": "Temperature unit (\u00b0C or \u00b0F).",
+    "find-watch": "Make the watch vibrate so you can find it.",
+    "heart-alerts": "High/low heart-rate and low SpO2 alerts; thresholds low, high, active_high, spo2.",
+}
+
 
 FEAT_DESC_EN = {
     "mygoals": "Neutralises the 5 sends of the goal-achieved event (steps, distance, calories) with nop;nop.",
@@ -1476,49 +1530,30 @@ def lanzar_gui():
         outer = tk.Frame(root, bg=BG)
         outer.pack(fill="both", expand=True, padx=22, pady=12)
 
-        # ---- vista configurador ------------------------------------------------
+        # ---- vista configurador (menú de ajustes) ------------------------------
         if estado["vista"] == "config":
-            b6 = card(outer, None, t("s6"), t("h6"))
+            b6 = card(outer, None, t("s6"), t("h6"), expand=True)
             ccfg = CFG.cargar_config() if CFG is not None else {}
             nombres = list(CFG.AJUSTES) if CFG is not None else ["raise-to-wake"]
             if estado.get("cfg_sel") not in nombres:
                 estado["cfg_sel"] = nombres[0]
             sel = estado["cfg_sel"]
-            info = CFG.AJUSTES[sel] if CFG is not None else {"desc": "", "valores": ("on", "off"), "programable": True}
+            info = (CFG.AJUSTES.get(sel) if CFG is not None else None) or {
+                "label": sel, "desc": "", "valores": ("on", "off"), "programable": True}
 
-            top = tk.Frame(b6, bg=CARD)
-            top.pack(fill="x", pady=(0, 8))
-            tk.Label(top, text=t("cfg_setting"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
-            v_sel = tk.StringVar(value=sel)
-            cb_sel = ttk.Combobox(top, textvariable=v_sel, values=nombres, state="readonly",
-                                  font=(FONT, 10), style="Body.TCombobox", width=22)
-            cb_sel.pack(side="left", padx=(8, 0))
-
-            def cambiar_ajuste(_e=None):
-                estado["cfg_sel"] = v_sel.get()
-                if widgets.get("cfg_addr") is not None:
-                    estado["cfg_addr_val"] = widgets["cfg_addr"].get().strip()
-                construir()
-
-            cb_sel.bind("<<ComboboxSelected>>", cambiar_ajuste)
-            tk.Label(b6, text=info.get("desc", ""), bg=CARD, fg=MUTED, font=(FONT, 9),
-                     wraplength=820, justify="left").pack(anchor="w", pady=(0, 8))
-
-            form = tk.Frame(b6, bg=CARD)
-            form.pack(fill="x")
-            tk.Label(form, text=t("cfg_addr"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=0, column=0, sticky="w", pady=4)
+            # --- fila del dispositivo (igual que el asistente) ------------------
+            drow = tk.Frame(b6, bg=CARD)
+            drow.pack(fill="x", pady=(0, 10))
+            flat_button(drow, t("scan"), escanear_click).pack(side="left")
+            v_cdev = tk.StringVar(value=estado.get("cfg_dev_sel", ""))
+            dev_cb = ttk.Combobox(drow, textvariable=v_cdev, values=[x[0] for x in estado["devices"]],
+                                  font=(FONT, 10), style="Body.TCombobox", width=30)
+            dev_cb.pack(side="left", padx=(8, 0))
+            tk.Label(drow, text=t("cfg_addr"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left", padx=(10, 4))
             v_addr = tk.StringVar(value=estado.get("cfg_addr_val") or ccfg.get("address") or estado["device"])
-            ttk.Entry(form, textvariable=v_addr, width=34, font=(FONT, 10)).grid(row=0, column=1, sticky="w", padx=6)
+            ttk.Entry(drow, textvariable=v_addr, width=18, font=(FONT, 10)).pack(side="left")
             widgets["cfg_addr"] = v_addr
             v_addr.trace_add("write", lambda *a: estado.__setitem__("cfg_addr_val", v_addr.get()))
-
-            srow = tk.Frame(b6, bg=CARD)
-            srow.pack(fill="x", pady=(4, 0))
-            flat_button(srow, t("scan"), escanear_click).pack(side="left")
-            v_cdev = tk.StringVar(value=estado.get("cfg_dev_sel", ""))
-            dev_cb = ttk.Combobox(srow, textvariable=v_cdev, values=[x[0] for x in estado["devices"]],
-                                  font=(FONT, 10), style="Body.TCombobox", width=42)
-            dev_cb.pack(side="left", padx=(8, 0))
 
             def elegir_dev(_e=None):
                 val = v_cdev.get()
@@ -1533,42 +1568,116 @@ def lanzar_gui():
             if estado["devices"] and not estado.get("cfg_dev_sel"):
                 v_cdev.set(estado["devices"][0][0])
                 elegir_dev()
+            flat_button(drow, t("cfg_unit"), cfg_systemd, small=True).pack(side="right")
+
+            # --- cuerpo: barra lateral de ajustes + panel de detalle ------------
+            body = tk.Frame(b6, bg=CARD)
+            body.pack(fill="both", expand=True)
+            side = tk.Frame(body, bg=pal("CHIP_BG"), width=240)
+            side.pack(side="left", fill="y")
+            side.pack_propagate(False)
+            det = tk.Frame(body, bg=CARD)
+            det.pack(side="left", fill="both", expand=True, padx=(16, 0))
+
+            def seleccionar(fid):
+                if widgets.get("cfg_addr") is not None:
+                    estado["cfg_addr_val"] = widgets["cfg_addr"].get().strip()
+                estado["cfg_sel"] = fid
+                construir()
+
+            cats = [
+                ("cfg_cat_screen", ["raise-to-wake"]),
+                ("cfg_cat_health", ["hr-monitoring", "spo2-monitoring", "stress-monitoring", "heart-alerts"]),
+                ("cfg_cat_notif", ["dnd", "standing-reminder", "hydration-reminder"]),
+                ("cfg_cat_watch", ["time-format", "length-unit", "temp-unit"]),
+                ("cfg_cat_tools", ["find-watch"]),
+            ]
+            puestas = set()
+            for cab_key, ids in cats:
+                ids = [i for i in ids if i in nombres]
+                if not ids:
+                    continue
+                tk.Label(side, text=t(cab_key), bg=pal("STEP_OFF"), fg="#dfe6f2",
+                         font=(FONT, 8, "bold"), anchor="w", padx=10, pady=3).pack(fill="x", pady=(6, 0))
+                for fid in ids:
+                    activo = fid == sel
+                    nm = t("cfg_name_" + fid.replace("-", "_")).replace("_", " ")
+                    tk.Button(side, text=nm, command=lambda f=fid: seleccionar(f), anchor="w",
+                              font=(FONT, 10, "bold" if activo else "normal"), relief="flat", bd=0,
+                              padx=12, pady=6, cursor="hand2",
+                              bg=ACCENT if activo else pal("CHIP_BG"),
+                              fg="#ffffff" if activo else INK,
+                              activebackground=ACCENT_DARK if activo else pal("CHIP_BG"),
+                              activeforeground="#ffffff" if activo else INK,
+                              highlightthickness=0).pack(fill="x", padx=6, pady=1)
+                    puestas.add(fid)
+            resto = [n for n in nombres if n not in puestas]
+            for fid in resto:
+                activo = fid == sel
+                tk.Button(side, text=fid, command=lambda f=fid: seleccionar(f), anchor="w",
+                          font=(FONT, 10, "bold" if activo else "normal"), relief="flat", bd=0,
+                          padx=12, pady=6, cursor="hand2",
+                          bg=ACCENT if activo else pal("CHIP_BG"),
+                          fg="#ffffff" if activo else INK,
+                          activebackground=ACCENT_DARK if activo else pal("CHIP_BG"),
+                          activeforeground="#ffffff" if activo else INK,
+                          highlightthickness=0).pack(fill="x", padx=6, pady=1)
+
+            # --- panel de detalle ----------------------------------------------
+            titulo_aj = t("cfg_name_" + sel.replace("-", "_")).replace("_", " ")
+            tk.Label(det, text=titulo_aj, bg=CARD, fg=INK, font=(FONT, 15, "bold")).pack(anchor="w")
+            desc = (CFG_DESC_EN.get(sel) or info.get("desc", "")) if estado["lang"] == "en" else info.get("desc", "")
+            tk.Label(det, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9),
+                     wraplength=500, justify="left").pack(anchor="w", pady=(2, 8))
+            tk.Label(det, text=f"{t('cfg_id')}: {sel} · 0x{info['cmd'][0]:04x}/0x{info['cmd'][1]:04x}"
+                     if "cmd" in info else sel, bg=CARD, fg=MUTED,
+                     font=("Monospace", 8)).pack(anchor="w", pady=(0, 10))
 
             prog = (ccfg.get("schedules") or {}).get(sel, {})
-            bf = tk.Frame(b6, bg=CARD)
-            bf.pack(anchor="w", pady=(10, 6))
+            widgets["cfg_on"] = widgets["cfg_off"] = None
+            es_toggle = info.get("programable") is not False and set(info.get("valores", ())) == {"on", "off"}
 
-            if info.get("programable") is not False and set(info.get("valores", ())) == {"on", "off"}:
-                tk.Label(form, text=t("cfg_on"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
-                v_on = tk.StringVar(value=prog.get("on", "07:00"))
-                ttk.Entry(form, textvariable=v_on, width=8, font=(FONT, 10)).grid(row=1, column=1, sticky="w", padx=6)
-                tk.Label(form, text=t("cfg_off"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=2, column=0, sticky="w", pady=4)
-                v_off = tk.StringVar(value=prog.get("off", "23:00"))
-                ttk.Entry(form, textvariable=v_off, width=8, font=(FONT, 10)).grid(row=2, column=1, sticky="w", padx=6)
-                widgets["cfg_on"], widgets["cfg_off"] = v_on, v_off
-                flat_button(bf, t("cfg_save"), lambda: cfg_guardar_horario(sel), primary=True).pack(side="left")
-                flat_button(bf, t("cfg_apply"), lambda: cfg_enviar(sel, None)).pack(side="left", padx=(8, 0))
-                flat_button(bf, t("cfg_on_now"), lambda: cfg_enviar(sel, "on")).pack(side="left", padx=(8, 0))
+            if es_toggle:
+                bf = tk.Frame(det, bg=CARD)
+                bf.pack(anchor="w", pady=(0, 10))
+                flat_button(bf, t("cfg_on_now"), lambda: cfg_enviar(sel, "on"), primary=True).pack(side="left")
                 flat_button(bf, t("cfg_off_now"), lambda: cfg_enviar(sel, "off")).pack(side="left", padx=(8, 0))
+
+                sched = tk.Frame(det, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
+                sched.pack(fill="x", pady=(0, 8))
+                tk.Label(sched, text=t("cfg_sched_title"), bg=CARD, fg=INK,
+                         font=(FONT, 10, "bold")).grid(row=0, column=0, columnspan=4, sticky="w", padx=10, pady=(8, 4))
+                tk.Label(sched, text=t("cfg_on"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", padx=(10, 4), pady=3)
+                v_on = tk.StringVar(value=prog.get("on", "07:00"))
+                ttk.Entry(sched, textvariable=v_on, width=8, font=(FONT, 10)).grid(row=1, column=1, sticky="w", pady=3)
+                tk.Label(sched, text=t("cfg_off"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=2, sticky="w", padx=(14, 4), pady=3)
+                v_off = tk.StringVar(value=prog.get("off", "23:00"))
+                ttk.Entry(sched, textvariable=v_off, width=8, font=(FONT, 10)).grid(row=1, column=3, sticky="w", pady=3)
+                widgets["cfg_on"], widgets["cfg_off"] = v_on, v_off
+                sb = tk.Frame(sched, bg=CARD)
+                sb.grid(row=2, column=0, columnspan=4, sticky="w", padx=10, pady=(6, 10))
+                flat_button(sb, t("cfg_save"), lambda: cfg_guardar_horario(sel), primary=True, small=True).pack(side="left")
+                flat_button(sb, t("cfg_apply"), lambda: cfg_enviar(sel, None), small=True).pack(side="left", padx=(8, 0))
             else:
                 vals = list(info.get("valores", ()))
-                tk.Label(form, text=t("cfg_value"), bg=CARD, fg=INK, font=(FONT, 10)).grid(row=1, column=0, sticky="w", pady=4)
+                bf = tk.Frame(det, bg=CARD)
+                bf.pack(anchor="w", pady=(0, 8))
                 v_val = tk.StringVar(value=vals[0] if vals else "")
                 if len(vals) > 1:
-                    ttk.Combobox(form, textvariable=v_val, values=vals, state="readonly",
-                                 font=(FONT, 10), style="Body.TCombobox", width=16).grid(row=1, column=1, sticky="w", padx=6)
-                else:
-                    tk.Label(form, text="", bg=CARD, fg=INK).grid(row=1, column=1, sticky="w", padx=6)
+                    tk.Label(bf, text=t("cfg_value"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left")
+                    ttk.Combobox(bf, textvariable=v_val, values=vals, state="readonly",
+                                 font=(FONT, 10), style="Body.TCombobox", width=16).pack(side="left", padx=(6, 10))
                 pvars = {}
                 pdefaults = dict(info.get("params") or {})
                 pguard = dict((ccfg.get("params") or {}).get(sel, {}))
-                fila = 2
-                for k, dv in pdefaults.items():
-                    tk.Label(form, text=f"{k}:", bg=CARD, fg=INK, font=(FONT, 10)).grid(row=fila, column=0, sticky="w", pady=2)
-                    pv = tk.StringVar(value=str(pguard.get(k, dv)))
-                    ttk.Entry(form, textvariable=pv, width=8, font=(FONT, 10)).grid(row=fila, column=1, sticky="w", padx=6)
-                    pvars[k] = pv
-                    fila += 1
+                if pdefaults:
+                    pframe = tk.Frame(det, bg=CARD)
+                    pframe.pack(fill="x", pady=(0, 8))
+                    for i, (k, dv) in enumerate(pdefaults.items()):
+                        tk.Label(pframe, text=f"{k}:", bg=CARD, fg=INK, font=(FONT, 10)).grid(row=i, column=0, sticky="w", pady=3)
+                        pv = tk.StringVar(value=str(pguard.get(k, dv)))
+                        ttk.Entry(pframe, textvariable=pv, width=8, font=(FONT, 10)).grid(row=i, column=1, sticky="w", padx=6, pady=3)
+                        pvars[k] = pv
 
                 def enviar_con_params():
                     vals_p = {}
@@ -1583,16 +1692,10 @@ def lanzar_gui():
 
                 flat_button(bf, t("cfg_send"), enviar_con_params, primary=True).pack(side="left")
 
-            widgets["cfg_on"] = widgets.get("cfg_on")
-            uf = tk.Frame(b6, bg=CARD)
-            uf.pack(anchor="w", pady=(8, 0))
-            flat_button(uf, t("cfg_unit"), cfg_systemd).pack(side="left")
-            tk.Label(uf, text=t("cfg_unit_hint"), bg=CARD, fg=MUTED, font=(FONT, 8),
-                     justify="left").pack(side="left", padx=(8, 0))
-            tk.Label(b6, text=t("cfg_daemon"), bg=CARD, fg=MUTED, font=(FONT, 9),
-                     justify="left").pack(anchor="w", pady=(8, 0))
+            tk.Label(det, text=t("cfg_daemon"), bg=CARD, fg=MUTED, font=(FONT, 8),
+                     justify="left").pack(anchor="w", pady=(6, 0))
             if CFG is None:
-                tk.Label(b6, text=t("ble_unavailable"), bg=CARD, fg=pal("WARN"),
+                tk.Label(det, text=t("ble_unavailable"), bg=CARD, fg=pal("WARN"),
                          font=(FONT, 9)).pack(anchor="w", pady=(6, 0))
 
         else:

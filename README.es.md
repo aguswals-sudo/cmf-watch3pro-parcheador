@@ -24,11 +24,11 @@ recompresión de `TEMP.bin` y cabeceras CRC del contenedor `AOTA`.
 
 | | |
 |---|---|
-| ![Paso 1 — Imagen](docs/screenshots/paso1.png) | ![Paso 2 — Reloj](docs/screenshots/paso2.png) |
+| ![Paso 1 — Imagen](docs/screenshots/es/paso1.png) | ![Paso 2 — Reloj](docs/screenshots/es/paso2.png) |
 | **1 · Imagen** — descarga la imagen oficial o elige un archivo local (SHA-256 verificado) | **2 · Reloj** — escaneo BLE y elección del reloj a flashear |
-| ![Paso 3 — Funciones](docs/screenshots/paso3.png) | ![Paso 4 — Generar](docs/screenshots/paso4.png) |
+| ![Paso 3 — Funciones](docs/screenshots/es/paso3.png) | ![Paso 4 — Generar](docs/screenshots/es/paso4.png) |
 | **3 · Funciones** — presets, detalles desplegables y casillas individuales (apps del menú agrupadas) | **4 · Generar** — ruta de salida, barra de progreso, historial y comparación con la oficial |
-| ![Paso 5 — Flashear](docs/screenshots/paso5.png) | ![Configurador](docs/screenshots/configurador.png) |
+| ![Paso 5 — Flashear](docs/screenshots/es/paso5.png) | ![Configurador](docs/screenshots/es/configurador.png) |
 | **5 · Flashear** — confirmación y flasheo por BLE con progreso | **Configurador** — ajustes en vivo por BLE, interruptores y horarios (daemon) |
 
 ## Por qué
@@ -104,7 +104,7 @@ selector Español/English, modo nocturno/diurno (se recuerda en
 
 ### 1 · Imagen
 
-![Paso 1](docs/screenshots/paso1.png)
+![Paso 1](docs/screenshots/es/paso1.png)
 
 Pulsa **Descargar imagen oficial (45 MB)** (fuente principal: CDN oficial de
 Nothing, con respaldo en el mirror comunitario `fmctools/cmf-watch-utils`; el
@@ -113,7 +113,7 @@ válida, la línea de estado muestra firmware, build, board, tamaño y hash.
 
 ### 2 · Reloj
 
-![Paso 2](docs/screenshots/paso2.png)
+![Paso 2](docs/screenshots/es/paso2.png)
 
 Pon el reloj en el cargador, despierta la pantalla y desconecta el Bluetooth del
 móvil (una sola sesión BLE a la vez), pulsa **Buscar relojes** y elige tu
@@ -122,7 +122,7 @@ conexiones BlueZ ociosas al reloj emparejado.
 
 ### 3 · Funciones
 
-![Paso 3](docs/screenshots/paso3.png)
+![Paso 3](docs/screenshots/es/paso3.png)
 
 Marca lo que quieras quitar. Hay presets (*Solo avisos* / *Todo* / *Nada*), cada
 función tiene **Detalles** desplegables y las apps del menú están agrupadas en
@@ -131,7 +131,7 @@ tabla de apps, los bucles y los gates al generar.
 
 ### 4 · Generar
 
-![Paso 4](docs/screenshots/paso4.png)
+![Paso 4](docs/screenshots/es/paso4.png)
 
 Elige la ruta de salida (no puede sobrescribir la entrada), pulsa **Generar
 imagen parcheada** y mira la barra de progreso. El resultado se compara con la
@@ -141,7 +141,7 @@ imagen oficial, las últimas cinco generaciones quedan en
 
 ### 5 · Flashear
 
-![Paso 5](docs/screenshots/paso5.png)
+![Paso 5](docs/screenshots/es/paso5.png)
 
 Solo si la imagen generada es correcta. Confirma el diálogo y la imagen se sube
 por BLE (`tools/cmf_client.py`, requiere `bleak` + `pycryptodome`). El cuadro
@@ -176,7 +176,7 @@ idempotente: si la imagen ya está en el estado pedido, la copia tal cual.
 
 ## Configurador en vivo (ajustes BLE y horarios)
 
-![Configurador](docs/screenshots/configurador.png)
+![Configurador](docs/screenshots/es/configurador.png)
 
 La vista **Configurador** (o `python3 configurador/configurador.py`) cambia
 ajustes seguros por BLE sin reflashear:

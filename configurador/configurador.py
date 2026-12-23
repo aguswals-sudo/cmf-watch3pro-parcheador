@@ -33,6 +33,7 @@ CONFIG_DEFECTO = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
 # Catálogo de ajustes. Cada uno: comando (cmd1, cmd2) de Gadgetbridge y bytes.
 AJUSTES = {
     "raise-to-wake": {
+        "label": "Levantar para encender",
         "cmd": (0x0062, 0x0001),
         "desc": "Activar pantalla al levantar la muñeca (WAKE_ON_WRIST_RAISE)",
         "valores": ("on", "off"),
@@ -40,6 +41,7 @@ AJUSTES = {
         "programable": True,
     },
     "hr-monitoring": {
+        "label": "Pulso continuo",
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de frecuencia cardiaca (tipo 1)",
         "valores": ("on", "off"),
@@ -47,6 +49,7 @@ AJUSTES = {
         "programable": True,
     },
     "spo2-monitoring": {
+        "label": "Oxígeno en sangre (SpO2)",
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de SpO2 (tipo 2)",
         "valores": ("on", "off"),
@@ -54,6 +57,7 @@ AJUSTES = {
         "programable": True,
     },
     "stress-monitoring": {
+        "label": "Estrés continuo",
         "cmd": (0x009b, 0x0001),
         "desc": "Monitorización continua de estrés (tipo 4)",
         "valores": ("on", "off"),
@@ -61,6 +65,7 @@ AJUSTES = {
         "programable": True,
     },
     "dnd": {
+        "label": "No molestar",
         "cmd": (0x0099, 0x0001),
         "desc": "No molestar (DO_NOT_DISTURB)",
         "valores": ("on", "off"),
@@ -68,6 +73,7 @@ AJUSTES = {
         "programable": True,
     },
     "heart-alerts": {
+        "label": "Avisos de pulso y SpO2",
         "cmd": (0xffff, 0x9059),
         "desc": "Avisos de pulso alto/bajo y SpO2 baja; umbrales configurables (low, high, active_high, spo2)",
         "valores": ("on", "off"),
@@ -83,6 +89,7 @@ AJUSTES = {
         "programable": False,
     },
     "standing-reminder": {
+        "label": "Recordatorio de movimiento",
         "cmd": (0x0060, 0x0001),
         "desc": "Recordatorio de sedentarismo («muévete»); umbral fijo 60 min",
         "valores": ("on", "off"),
@@ -90,6 +97,7 @@ AJUSTES = {
         "programable": True,
     },
     "hydration-reminder": {
+        "label": "Recordatorio de agua",
         "cmd": (0x0061, 0x0001),
         "desc": "Recordatorio de beber agua; periodo fijo 60 min",
         "valores": ("on", "off"),
@@ -97,24 +105,28 @@ AJUSTES = {
         "programable": True,
     },
     "time-format": {
+        "label": "Formato de hora",
         "cmd": (0x005f, 0x0001),
         "desc": "Formato de hora (24h o 12h)",
         "valores": ("24h", "12h"),
         "payload": lambda v, p=None: bytes([0 if v == "24h" else 1]),
     },
     "length-unit": {
+        "label": "Unidades de distancia",
         "cmd": (0xffff, 0x9067),
         "desc": "Unidad de distancia (métrico o imperial)",
         "valores": ("metric", "imperial"),
         "payload": lambda v, p=None: bytes([0x01, 0 if v == "metric" else 1]),
     },
     "temp-unit": {
+        "label": "Unidad de temperatura",
         "cmd": (0xffff, 0x9068),
         "desc": "Unidad de temperatura (°C o °F)",
         "valores": ("celsius", "fahrenheit"),
         "payload": lambda v, p=None: bytes([0x01, 0 if v == "celsius" else 1]),
     },
     "find-watch": {
+        "label": "Encontrar reloj",
         "cmd": (0x005d, 0x0001),
         "desc": "Hace vibrar el reloj para encontrarlo",
         "valores": ("ring",),

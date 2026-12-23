@@ -89,7 +89,7 @@ O con interfaz gráfica:
 python3 parcheador/gui.py
 ```
 
-![Paso 3 - Funciones](screenshots/paso3.png)
+![Paso 3 - Funciones](screenshots/es/paso3.png)
 
 El asistente va por pasos: **1 Imagen** (descargar o elegir el .bin oficial) →
 **2 Reloj** (escaneo BLE opcional para elegir el dispositivo) → **3 Funciones**

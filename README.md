@@ -23,11 +23,11 @@ re-verified and recomputed: `ACTH` checksums of `app.bin`, internal and external
 
 | | |
 |---|---|
-| ![Step 1 — Image](docs/screenshots/paso1.png) | ![Step 2 — Watch](docs/screenshots/paso2.png) |
+| ![Step 1 — Image](docs/screenshots/en/paso1.png) | ![Step 2 — Watch](docs/screenshots/en/paso2.png) |
 | **1 · Image** — download the official image or pick a local file (SHA-256 verified) | **2 · Watch** — BLE scan and pick the watch to flash |
-| ![Step 3 — Features](docs/screenshots/paso3.png) | ![Step 4 — Build](docs/screenshots/paso4.png) |
+| ![Step 3 — Features](docs/screenshots/en/paso3.png) | ![Step 4 — Build](docs/screenshots/en/paso4.png) |
 | **3 · Features** — presets, collapsible details and individual checkboxes (grouped menu apps) | **4 · Build** — output path, progress bar, history and comparison with the official image |
-| ![Step 5 — Flash](docs/screenshots/paso5.png) | ![Configurator](docs/screenshots/configurador.png) |
+| ![Step 5 — Flash](docs/screenshots/en/paso5.png) | ![Configurator](docs/screenshots/en/configurador.png) |
 | **5 · Flash** — flash the patched image or the official one to recover | **Configurator** — live BLE settings, device scan, toggles and schedules |
 
 ## Why
@@ -103,7 +103,7 @@ Spanish/English selector, night/day mode (remembered in
 
 ### 1 · Image
 
-![Step 1](docs/screenshots/paso1.png)
+![Step 1](docs/screenshots/en/paso1.png)
 
 Press **Download official image (45 MB)** (primary source: Nothing's official CDN,
 falling back to the `fmctools/cmf-watch-utils` community mirror; the SHA-256 is
@@ -112,7 +112,7 @@ the image is valid the status line shows firmware, build, board, size and hash.
 
 ### 2 · Watch
 
-![Step 2](docs/screenshots/paso2.png)
+![Step 2](docs/screenshots/en/paso2.png)
 
 Put the watch on the charger, wake its screen and disconnect phone Bluetooth
 (only one BLE session at a time), then press **Scan for watches** and pick your
@@ -121,7 +121,7 @@ BlueZ connections to the bonded watch.
 
 ### 3 · Features
 
-![Step 3](docs/screenshots/paso3.png)
+![Step 3](docs/screenshots/en/paso3.png)
 
 Tick what you want to remove. There are presets (*Alerts only* / *All* /
 *None*), every feature has a collapsible **Details** panel, and the menu apps
@@ -130,7 +130,7 @@ rebuilds the app table, loop counts and gates at build time.
 
 ### 4 · Build
 
-![Step 4](docs/screenshots/paso4.png)
+![Step 4](docs/screenshots/en/paso4.png)
 
 Choose the output path (cannot overwrite the input), press **Build patched
 image** and watch the progress bar. The result is compared against the official
@@ -140,7 +140,7 @@ away.
 
 ### 5 · Flash
 
-![Step 5](docs/screenshots/paso5.png)
+![Step 5](docs/screenshots/en/paso5.png)
 
 Only if the built image is right. Confirm the dialog and the image is uploaded
 over BLE (`tools/cmf_client.py`, needs `bleak` + `pycryptodome`). Pick saved **profiles** of your feature selection, **Save messages** to a log file
@@ -175,7 +175,7 @@ the image is already in the requested state it is copied verbatim.
 
 ## Live configurator (BLE settings & schedules)
 
-![Configurator](docs/screenshots/configurador.png)
+![Configurator](docs/screenshots/en/configurador.png)
 
 The **Configurator** view (or `python3 configurador/configurador.py`) changes
 safe settings over BLE without reflashing:
