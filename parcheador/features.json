@@ -228,71 +228,148 @@
       ]
     },
     {
-      "id": "sin_apps_extras",
-      "title": "Quita del menú: entrenador de carrera, registros de ejercicio, puntuación activa, reloj mundial, recordatorios, música, control de cámara, tiempo, respiración, cronómetro, temporizadores, alarmas, calculadora, calendario y linterna",
-      "description": "Reordena la tabla de 30 apps (0x10215788): deja 12 visibles (ejercicio, SpO2, actividad, estrés, noticias?, chatgpt?, llamadas?, buscar teléfono, ajustes, guía) y manda al final 18 ocultas: 1 (entrenador de carrera), 2 (registros de ejercicio), 5 (puntuación activa), 10 (Essential News), 12 (transcripción), 13 (reloj mundial), 14 (recordatorios), 16 (música), 17 (control de cámara), 18 (tiempo), 19 (respiración), 20 (asistente de voz), 21 (cronómetro), 22 (temporizadores), 23 (alarmas), 24 (calculadora), 25 (calendario), 26 (linterna). Ajusta los 4 bucles de 30 a 12 y los gates de idx (mujer 9->6, ChatGPT 11->7) y fuerza bit2=0 para News. Alternativa a sin_ai_apps (misma tabla): NO combinar con ella.",
-      "patches": [
-        {
-          "va": "0x10215788",
-          "expect": "3cd0acbce61c521a6a000000d634ebf68d687c2ba9e91c10f2b020a6ad29474d17a71c10c3081be9c47c5fadf10000007dbc951320b5826c0dab0710331fc71c3a82eb2e1deb07105418d5f312383893b559071048c4f08771935bb9692106103797968972996b582bd81c105300591c300a61c731761c109da2e5b1d060b946fb000000180d3dbb4db2e0a8ed00000058e471aa4d9f225485f90910dd5b7b47e6c9e95631d00710f44734e6cfc69ddbdc0000004575be4459f84baac50000004c513d8f21ea7dc09000000024bf689b44a099768800000051b707e8841c04b0a13a07105b77e533c30de5d08c000000e9d238650feac8dfcf000000e85e9795c1af06a01c00000021dfa8045be5bf1c6100000059aa9812c7033ba8810000006faa7a877f13d9eacd00000055b31a6682ea4320ce000000b1ebf16aa6877e7f86000000f02b586409561da343000000d9e0fbde00bef32244000000c75dd9d71308d0764d000000",
-          "new": "3cd0acbce61c521a6a000000c3081be9c47c5fadf10000007dbc951320b5826c0dab07105418d5f312383893b559071048c4f08771935bb9692106103797968972996b582bd81c105300591c300a61c731761c10180d3dbb4db2e0a8ed0000004575be4459f84baac5000000f02b586409561da343000000d9e0fbde00bef32244000000c75dd9d71308d0764d000000d634ebf68d687c2ba9e91c10f2b020a6ad29474d17a71c10331fc71c3a82eb2e1deb07109da2e5b1d060b946fb00000058e471aa4d9f225485f90910dd5b7b47e6c9e95631d00710f44734e6cfc69ddbdc0000004c513d8f21ea7dc09000000024bf689b44a099768800000051b707e8841c04b0a13a07105b77e533c30de5d08c000000e9d238650feac8dfcf000000e85e9795c1af06a01c00000021dfa8045be5bf1c6100000059aa9812c7033ba8810000006faa7a877f13d9eacd00000055b31a6682ea4320ce000000b1ebf16aa6877e7f86000000",
-          "note": "tabla de apps 30x12B: visibles [0,3,4,6,7,8,9,11,15,27,28,29] y ocultas al final"
-        },
-        {
-          "va": "0x10046ca0",
-          "expect": "1e2e",
-          "new": "0c2e",
-          "note": "circle: bucle widgets 30 -> 12"
-        },
-        {
-          "va": "0x10046b1c",
-          "expect": "1e2b",
-          "new": "0c2b",
-          "note": "circle: bucle ids 30 -> 12"
-        },
-        {
-          "va": "0x10046f28",
-          "expect": "1e2b",
-          "new": "0c2b",
-          "note": "list: bucle app_key 30 -> 12"
-        },
-        {
-          "va": "0x10046f72",
-          "expect": "1e2b",
-          "new": "0c2b",
-          "note": "list: bucle app_key2 30 -> 12"
-        },
-        {
-          "va": "0x10046c1c",
-          "expect": "0b2e",
-          "new": "072e",
-          "note": "circle gate chatgpt idx 11 -> 7"
-        },
-        {
-          "va": "0x10046c24",
-          "expect": "092e",
-          "new": "062e",
-          "note": "circle gate women idx 9 -> 6"
-        },
-        {
-          "va": "0x10047264",
-          "expect": "0b2d",
-          "new": "072d",
-          "note": "list gate chatgpt idx 11 -> 7"
-        },
-        {
-          "va": "0x1004726c",
-          "expect": "092d",
-          "new": "062d",
-          "note": "list gate women idx 9 -> 6"
-        },
-        {
-          "va": "0x101c7096",
-          "expect": "b0fa80f3",
-          "new": "002300bf",
-          "note": "fuerza bit2=0 (oculta Essential News)"
-        }
-      ]
+      "id": "app_running_coach",
+      "title": "Quitar «Entrenador de carrera personalizado» del menú",
+      "description": "Oculta la fila 1 de la tabla de apps (ai_coach_guide_view).",
+      "group": "apps_menu",
+      "row": 1,
+      "patches": []
+    },
+    {
+      "id": "app_workout_records",
+      "title": "Quitar «Registros de ejercicio» del menú",
+      "description": "Oculta la fila 2 de la tabla de apps (sport_record_view).",
+      "group": "apps_menu",
+      "row": 2,
+      "patches": []
+    },
+    {
+      "id": "app_active_score",
+      "title": "Quitar «Puntuación activa» del menú",
+      "description": "Oculta la fila 5 de la tabla de apps (vitality_view).",
+      "group": "apps_menu",
+      "row": 5,
+      "patches": []
+    },
+    {
+      "id": "app_news",
+      "title": "Quitar «Essential News» del menú",
+      "description": "Oculta la fila 10 de la tabla de apps (ai_news_main_view).",
+      "group": "apps_menu",
+      "row": 10,
+      "patches": []
+    },
+    {
+      "id": "app_recording",
+      "title": "Quitar la transcripción de grabación del menú",
+      "description": "Oculta la fila 12 de la tabla de apps (ai_recording).",
+      "group": "apps_menu",
+      "row": 12,
+      "patches": []
+    },
+    {
+      "id": "app_world_clock",
+      "title": "Quitar «Reloj mundial» del menú",
+      "description": "Oculta la fila 13 de la tabla de apps (world_clock).",
+      "group": "apps_menu",
+      "row": 13,
+      "patches": []
+    },
+    {
+      "id": "app_reminders",
+      "title": "Quitar «Recordatorios» del menú",
+      "description": "Oculta la fila 14 de la tabla de apps (todo_list_view).",
+      "group": "apps_menu",
+      "row": 14,
+      "patches": []
+    },
+    {
+      "id": "app_music",
+      "title": "Quitar «Música» del menú",
+      "description": "Oculta la fila 16 de la tabla de apps (music_main_view).",
+      "group": "apps_menu",
+      "row": 16,
+      "patches": []
+    },
+    {
+      "id": "app_camera",
+      "title": "Quitar «Control de la cámara» del menú",
+      "description": "Oculta la fila 17 de la tabla de apps (photograph_view).",
+      "group": "apps_menu",
+      "row": 17,
+      "patches": []
+    },
+    {
+      "id": "app_weather",
+      "title": "Quitar «Tiempo» del menú",
+      "description": "Oculta la fila 18 de la tabla de apps (weather_main_view).",
+      "group": "apps_menu",
+      "row": 18,
+      "patches": []
+    },
+    {
+      "id": "app_breathing",
+      "title": "Quitar «Respiración» del menú",
+      "description": "Oculta la fila 19 de la tabla de apps (breath_view).",
+      "group": "apps_menu",
+      "row": 19,
+      "patches": []
+    },
+    {
+      "id": "app_voice",
+      "title": "Quitar «Asistente de voz» del menú",
+      "description": "Oculta la fila 20 de la tabla de apps (voice_assistant_view).",
+      "group": "apps_menu",
+      "row": 20,
+      "patches": []
+    },
+    {
+      "id": "app_stopwatch",
+      "title": "Quitar «Cronómetro» del menú",
+      "description": "Oculta la fila 21 de la tabla de apps (stopwatch_view).",
+      "group": "apps_menu",
+      "row": 21,
+      "patches": []
+    },
+    {
+      "id": "app_timers",
+      "title": "Quitar «Temporizadores» del menú",
+      "description": "Oculta la fila 22 de la tabla de apps (timer_home_view).",
+      "group": "apps_menu",
+      "row": 22,
+      "patches": []
+    },
+    {
+      "id": "app_alarms",
+      "title": "Quitar «Alarmas» del menú",
+      "description": "Oculta la fila 23 de la tabla de apps (alarm_clock_view).",
+      "group": "apps_menu",
+      "row": 23,
+      "patches": []
+    },
+    {
+      "id": "app_calculator",
+      "title": "Quitar «Calculadora» del menú",
+      "description": "Oculta la fila 24 de la tabla de apps (calc_view).",
+      "group": "apps_menu",
+      "row": 24,
+      "patches": []
+    },
+    {
+      "id": "app_calendar",
+      "title": "Quitar «Calendario» del menú",
+      "description": "Oculta la fila 25 de la tabla de apps (calendar_view).",
+      "group": "apps_menu",
+      "row": 25,
+      "patches": []
+    },
+    {
+      "id": "app_flashlight",
+      "title": "Quitar «Linterna» del menú",
+      "description": "Oculta la fila 26 de la tabla de apps (flash_light_view).",
+      "group": "apps_menu",
+      "row": 26,
+      "patches": []
     },
     {
       "id": "sin_metas_actividad",
@@ -325,5 +402,83 @@
         }
       ]
     }
-  ]
+  ],
+  "apps_menu": {
+    "table_va": "0x10215788",
+    "rows": 30,
+    "row_size": 12,
+    "loops": [
+      {
+        "va": "0x10046ca0",
+        "expect": "1e2e"
+      },
+      {
+        "va": "0x10046b1c",
+        "expect": "1e2b"
+      },
+      {
+        "va": "0x10046f28",
+        "expect": "1e2b"
+      },
+      {
+        "va": "0x10046f72",
+        "expect": "1e2b"
+      }
+    ],
+    "gates": [
+      {
+        "row": 11,
+        "va_circle": "0x10046c1c",
+        "exp_circle": "0b2e",
+        "va_list": "0x10047264",
+        "exp_list": "0b2d"
+      },
+      {
+        "row": 9,
+        "va_circle": "0x10046c24",
+        "exp_circle": "092e",
+        "va_list": "0x1004726c",
+        "exp_list": "092d"
+      },
+      {
+        "row": 10,
+        "va_circle": "0x10046c2c",
+        "exp_circle": "0a2e",
+        "va_list": "0x10047274",
+        "exp_list": "0a2d"
+      }
+    ],
+    "row_keys": [
+      "3cd0acbce61c521a",
+      "d634ebf68d687c2b",
+      "f2b020a6ad29474d",
+      "c3081be9c47c5fad",
+      "7dbc951320b5826c",
+      "331fc71c3a82eb2e",
+      "5418d5f312383893",
+      "48c4f08771935bb9",
+      "3797968972996b58",
+      "5300591c300a61c7",
+      "9da2e5b1d060b946",
+      "180d3dbb4db2e0a8",
+      "58e471aa4d9f2254",
+      "dd5b7b47e6c9e956",
+      "f44734e6cfc69ddb",
+      "4575be4459f84baa",
+      "4c513d8f21ea7dc0",
+      "24bf689b44a09976",
+      "51b707e8841c04b0",
+      "5b77e533c30de5d0",
+      "e9d238650feac8df",
+      "e85e9795c1af06a0",
+      "21dfa8045be5bf1c",
+      "59aa9812c7033ba8",
+      "6faa7a877f13d9ea",
+      "55b31a6682ea4320",
+      "b1ebf16aa6877e7f",
+      "f02b586409561da3",
+      "d9e0fbde00bef322",
+      "c75dd9d71308d076"
+    ]
+  }
 }

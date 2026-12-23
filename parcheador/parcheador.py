@@ -119,7 +119,14 @@ def load_config(path=None):
         if not feat.get("title"):
             raise ParcheadorError(f"features.json: la feature '{fid}' no tiene 'title'")
         patches = feat.get("patches")
-        if not isinstance(patches, list) or not patches:
+        if feat.get("group") == "apps_menu":
+            if not isinstance(feat.get("row"), int):
+                raise ParcheadorError(
+                    f"features.json: la feature '{fid}' (apps_menu) no tiene 'row' entero"
+                )
+            if patches is None:
+                patches = []
+        if not isinstance(patches, list) or (not patches and feat.get("group") != "apps_menu"):
             raise ParcheadorError(f"features.json: la feature '{fid}' no tiene 'patches'")
         norm = []
         for idx, p in enumerate(patches):
@@ -153,8 +160,14 @@ def feature_map(cfg):
 
 
 def check_feature_conflicts(cfg, ids):
-    """Aborta si dos features a aplicar pisan la misma VA (parches inconpatibles)."""
+    """Aborta si dos features a aplicar pisan la misma VA (parches incompatibles)."""
     fmap = feature_map(cfg)
+    grupo = [fid for fid in ids if (fmap.get(fid) or {}).get("group") == "apps_menu"]
+    if grupo and "sin_ai_apps" in ids:
+        raise ParcheadorError(
+            "no se puede combinar 'sin_ai_apps' con las casillas de apps del menú "
+            f"({', '.join(sorted(grupo))}): reescriben la misma tabla; desmarca sin_ai_apps"
+        )
     vistos = {}
     for fid in ids:
         for p in fmap[fid]["patches"]:
@@ -165,6 +178,74 @@ def check_feature_conflicts(cfg, ids):
                     f"0x{va:08x}: no se pueden combinar, elige una de las dos"
                 )
             vistos[va] = fid
+
+
+def apps_menu_patches(app, cfg, rows):
+    """Parches dinámicos para ocultar del menú las filas indicadas de la tabla de apps."""
+    meta = cfg.get("apps_menu")
+    if not isinstance(meta, dict):
+        raise ParcheadorError("features.json: falta el bloque 'apps_menu'")
+    base = cfg["firmware"]["base_va_int"]
+    n_rows = int(meta["rows"])
+    rsize = int(meta["row_size"])
+    rows = sorted({int(r) for r in rows})
+    for r in rows:
+        if not (0 <= r < n_rows):
+            raise ParcheadorError(f"apps_menu: fila fuera de rango: {r}")
+    if len(rows) >= n_rows:
+        raise ParcheadorError("apps_menu: no se pueden ocultar todas las apps")
+    tab_va = parse_va(meta["table_va"], "apps_menu.table_va")
+    off = tab_va - base
+    tab = bytes(app[off:off + n_rows * rsize])
+    if len(tab) != n_rows * rsize:
+        raise ParcheadorError("apps_menu: la tabla de apps está truncada")
+    rws = [tab[i * rsize:(i + 1) * rsize] for i in range(n_rows)]
+    visible = [i for i in range(n_rows) if i not in rows]
+    hidden = [i for i in range(n_rows) if i in rows]
+    new_tab = b"".join(rws[i] for i in visible + hidden)
+    patches = [{
+        "va": tab_va, "offset": off, "expect": tab, "new": new_tab,
+        "note": f"tabla de apps: {len(visible)} visibles; ocultas {rows}",
+    }]
+    nvis = len(visible)
+    for loop in meta["loops"]:
+        va = parse_va(loop["va"], "apps_menu.loops.va")
+        exp = loop["expect"]
+        if len(exp) != 4 or len(bytes.fromhex(exp)) != 2:
+            raise ParcheadorError(f"apps_menu: expect inválido en bucle 0x{va:08x}")
+        cur = bytes(app[va - base:va - base + 2]).hex()
+        if cur != exp:
+            raise ParcheadorError(
+                f"apps_menu: VA 0x{va:08x} tiene {cur}, se esperaba {exp} "
+                "(¿ imagen ya modificada o firmware distinto?)"
+            )
+        patches.append({
+            "va": va, "offset": va - base, "expect": bytes.fromhex(exp),
+            "new": bytes.fromhex(f"{nvis:02x}{exp[2:]}"), "note": f"bucle 30 -> {nvis}",
+        })
+    for gate in meta["gates"]:
+        row = int(gate["row"])
+        imm = visible.index(row) if row in visible else 0x1F
+        for kva, kexp in (("va_circle", "exp_circle"), ("va_list", "exp_list")):
+            va = parse_va(gate[kva], "apps_menu.gates.va")
+            exp = gate[kexp]
+            cur = bytes(app[va - base:va - base + 2]).hex()
+            if cur != exp:
+                raise ParcheadorError(
+                    f"apps_menu: gate VA 0x{va:08x} tiene {cur}, se esperaba {exp}"
+                )
+            patches.append({
+                "va": va, "offset": va - base, "expect": bytes.fromhex(exp),
+                "new": bytes.fromhex(f"{imm:02x}{exp[2:]}"),
+                "note": f"gate fila {row} -> idx {'oculto' if imm == 0x1F else imm}",
+            })
+    return patches
+
+
+def apply_apps_menu(app, cfg, rows):
+    """Aplica los parches dinámicos de apps_menu. Devuelve (cambios, ya_estaban)."""
+    patches = apps_menu_patches(app, cfg, rows)
+    return apply_feature(app, {"id": "apps_menu", "patches": patches}, True)
 
 
 def parse_feature_list(text, cfg, flag):
@@ -805,11 +886,20 @@ def cmd_build(args):
     app = bytearray(Fi["app.bin"])
     fmap = feature_map(cfg)
     total_changes = 0
+    grupo_apps = [fid for fid in disable if (fmap.get(fid) or {}).get("group") == "apps_menu"]
     for fid in disable:
+        if fid in grupo_apps:
+            continue
         changed, already = apply_feature(app, fmap[fid], disable=True)
         total_changes += changed
         print(f"{fid}: desactivar -> {changed} sitio(s) parcheados, "
               f"{already} ya estaban parcheados")
+    if grupo_apps:
+        rows = [int(fmap[fid]["row"]) for fid in grupo_apps]
+        changed, already = apply_apps_menu(app, cfg, rows)
+        total_changes += changed
+        print(f"apps_menu: {len(rows)} app(s) ocultas ({', '.join(grupo_apps)}) -> "
+              f"{changed} sitio(s) parcheados, {already} ya estaban")
     for fid in enable:
         changed, already = apply_feature(app, fmap[fid], disable=False)
         total_changes += changed

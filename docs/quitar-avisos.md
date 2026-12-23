@@ -48,12 +48,14 @@ En todos, `expect` es el `bl` original (4 bytes) y `new` es `00bf00bf`
 
 Extras que no son «avisos» pero están en el catálogo:
 
-- `sin_apps_extras`: oculta 15 apps más del menú (entrenador de carrera, registros
-  de ejercicio, puntuación activa, reloj mundial, recordatorios, música, control
-  de cámara, tiempo, respiración, cronómetro, temporizadores, alarmas,
-  calculadora, calendario, linterna) y las 3 de IA; reescribe la misma tabla de
-  apps, así que **no se combina con `sin_ai_apps`** (el parcheador avisa si se
-  pisan direcciones).
+- Apps del menú (`app_running_coach`, `app_workout_records`, `app_active_score`,
+  `app_news`, `app_recording`, `app_world_clock`, `app_reminders`, `app_music`,
+  `app_camera`, `app_weather`, `app_breathing`, `app_voice`, `app_stopwatch`,
+  `app_timers`, `app_alarms`, `app_calculator`, `app_calendar`,
+  `app_flashlight`): casillas individuales agrupadas en *Apps del menú*.
+  Cualquier subconjunto reconstruye la tabla de 30 filas (visibles primero,
+  ocultas al final), ajusta los bucles y reindexa los gates. Dinámico: se
+  combinan entre sí pero **no con `sin_ai_apps`** (misma tabla).
 - `sin_ai_apps`: oculta del menú las apps **Asistente de voz**, **Essential News**
   y **transcripción de grabación**. Reordena la tabla de 30 apps (`0x10215788`),
   mueve las filas 12 (grabación) y 20 (voz) al final, baja los bucles del menú

@@ -39,7 +39,7 @@ ni en el reloj. Dijeron que pasarían la petición al equipo de producto. En la
 | `stress_warning` | Aviso de **estrés** alto | 1 |
 | `sport_detection` | Aviso de **detección automática de deporte** | 2 |
 | `sin_ai_apps` | Quita del menú **Asistente de voz**, **Essential News** y **transcripción de grabación** | 6 |
-| `sin_apps_extras` | Oculta otras 15 apps del menú (entrenador de carrera, registros de ejercicio, puntuación activa, reloj mundial, recordatorios, música, control de cámara, tiempo, respiración, cronómetro, temporizadores, alarmas, calculadora, calendario, linterna) — oculta también las 3 de IA; alternativa a `sin_ai_apps`, no combinar | 10 |
+| `app_*` (apps del menú) | 18 casillas individuales agrupadas como **Apps del menú**: entrenador de carrera, registros de ejercicio, puntuación activa, Essential News, transcripción de grabación, reloj mundial, recordatorios, música, control de cámara, tiempo, respiración, asistente de voz, cronómetro, temporizadores, alarmas, calculadora, calendario, linterna (dinámico: la tabla de apps se reconstruye para las filas marcadas; no se combina con `sin_ai_apps`) | 1-6 |
 | `sin_metas_actividad` | Las pantallas de Actividad dejan de mostrar meta (`/5000`, `/16`, `/90`) → objetivo `0` | 4 |
 
 Todos los parches son cambios mínimos de instrucciones (`bl` → `nop;nop`),

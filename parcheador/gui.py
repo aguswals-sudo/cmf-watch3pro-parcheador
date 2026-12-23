@@ -100,10 +100,18 @@ def generar(ruta_in, ruta_out, ids_disable, features_path=None, log=print):
 
     app = bytearray(Fi["app.bin"])
     total = 0
+    grupo_apps = [fid for fid in ids_disable if fmap[fid].get("group") == "apps_menu"]
     for fid in ids_disable:
+        if fid in grupo_apps:
+            continue
         changed, already = P.apply_feature(app, fmap[fid], disable=True)
         total += changed
         log(f"  {fid}: {changed} sitio(s) parcheados, {already} ya estaban")
+    if grupo_apps:
+        rows = [int(fmap[fid]["row"]) for fid in grupo_apps]
+        changed, already = P.apply_apps_menu(app, cfg, rows)
+        total += changed
+        log(f"  apps del menú: {len(rows)} ocultas -> {changed} sitio(s) parcheados, {already} ya estaban")
     if total == 0:
         log("Sin cambios: la salida será idéntica a la entrada.")
         result = blob
@@ -147,8 +155,29 @@ def resumen_imagen(ruta_img, cfg=None):
     blob = Path(ruta_img).read_bytes()
     F, Fi, _h, _i = P.extract_app(blob, cfg, Path(ruta_img).name)
     app = Fi["app.bin"]
+    meta = cfg.get("apps_menu") or {}
+    base = cfg["firmware"]["base_va_int"]
+    tab_rows, nvis, row_keys = [], None, meta.get("row_keys") or []
+    try:
+        off_tab = int(meta["table_va"], 16) - base
+        nrows, rsize = int(meta["rows"]), int(meta["row_size"])
+        tab_rows = [bytes(app[off_tab + r * rsize:off_tab + (r + 1) * rsize]) for r in range(nrows)]
+        off_loop = int(meta["loops"][0]["va"], 16) - base
+        nvis = app[off_loop]
+    except Exception:
+        tab_rows, nvis = [], None
     filas = []
     for feat in cfg["features"]:
+        if feat.get("group") == "apps_menu":
+            if nvis is not None:
+                r = int(feat.get("row", -1))
+                key = row_keys[r] if 0 <= r < len(row_keys) else None
+                pos = next((i for i, blk in enumerate(tab_rows) if blk[:8].hex() == key), None)
+                est_f = "activa" if (pos is not None and pos < nvis) else "desactivada"
+            else:
+                est_f = "desconocida"
+            filas.append((feat["id"], est_f, 0, 1))
+            continue
         n_exp, n_new, unknown = P.classify_feature(app, feat)
         total = len(feat["patches"])
         if n_new == total:
@@ -417,7 +446,7 @@ TEXTOS = {
             "stress_warning": "Avisos de estrés alto",
             "sport_detection": "Detección automática de deporte",
             "sin_ai_apps": "Apps de IA del menú (voz, noticias, transcripción)",
-            "sin_apps_extras": "Menos apps en el menú (entrenador, registros, puntuación, reloj mundial, recordatorios, música, cámara, tiempo, respiración, cronómetro, timers, alarmas, calculadora, calendario, linterna)",
+            "grp_apps": "Apps del menú (marca las que quieras ocultar)",
             "sin_metas_actividad": "Metas en las pantallas de Actividad",
         },
         "en": {
@@ -429,7 +458,25 @@ TEXTOS = {
             "stress_warning": "High stress warnings",
             "sport_detection": "Automatic sport detection",
             "sin_ai_apps": "AI apps in the menu (voice, news, transcription)",
-            "sin_apps_extras": "Fewer apps in the menu (running coach, workouts, active score, world clock, reminders, music, camera, weather, breathing, stopwatch, timers, alarms, calculator, calendar, flashlight)",
+            "grp_apps": "Menu apps (tick the ones to hide)",
+            "app_running_coach": "Running coach (personalised) — menu app",
+            "app_workout_records": "Workout records — menu app",
+            "app_active_score": "Active score — menu app",
+            "app_news": "Essential News — menu app",
+            "app_recording": "Recording transcription — menu app",
+            "app_world_clock": "World clock — menu app",
+            "app_reminders": "Reminders — menu app",
+            "app_music": "Music — menu app",
+            "app_camera": "Camera control — menu app",
+            "app_weather": "Weather — menu app",
+            "app_breathing": "Breathing — menu app",
+            "app_voice": "Voice assistant — menu app",
+            "app_stopwatch": "Stopwatch — menu app",
+            "app_timers": "Timers — menu app",
+            "app_alarms": "Alarms — menu app",
+            "app_calculator": "Calculator — menu app",
+            "app_calendar": "Calendar — menu app",
+            "app_flashlight": "Flashlight — menu app",
             "sin_metas_actividad": "Goals on Activity screens",
         },
     },
@@ -444,7 +491,24 @@ FEAT_DESC_EN = {
     "stress_warning": "Neutralises the high stress warning msgbox (STRESS_WARNING_MSGBOX_ID 0x144).",
     "sport_detection": "Neutralises the automatic sport detection msgbox (SPORT_DETECTION_MSGBOX_ID 0x13b).",
     "sin_ai_apps": "Reorders the 30-app table so Voice Assistant, Essential News and recording transcription are hidden at the end.",
-    "sin_apps_extras": "Reorders the 30-app table leaving 12 visible and moving 18 to the end: running coach, workout records, active score, Essential News, transcription, world clock, reminders, music, camera control, weather, breathing, voice assistant, stopwatch, timers, alarms, calculator, calendar, flashlight. Cannot be combined with sin_ai_apps (same table).",
+    "app_running_coach": "Hides row 1 of the app table (ai_coach_guide_view) from the apps menu.",
+    "app_workout_records": "Hides row 2 of the app table (sport_record_view) from the apps menu.",
+    "app_active_score": "Hides row 5 of the app table (vitality_view) from the apps menu.",
+    "app_news": "Hides row 10 of the app table (ai_news_main_view) from the apps menu.",
+    "app_recording": "Hides row 12 of the app table (ai_recording) from the apps menu.",
+    "app_world_clock": "Hides row 13 of the app table (world clock) from the apps menu.",
+    "app_reminders": "Hides row 14 of the app table (todo_list_view) from the apps menu.",
+    "app_music": "Hides row 16 of the app table (music_main_view) from the apps menu.",
+    "app_camera": "Hides row 17 of the app table (photograph_view) from the apps menu.",
+    "app_weather": "Hides row 18 of the app table (weather_main_view) from the apps menu.",
+    "app_breathing": "Hides row 19 of the app table (breath_view) from the apps menu.",
+    "app_voice": "Hides row 20 of the app table (voice_assistant_view) from the apps menu.",
+    "app_stopwatch": "Hides row 21 of the app table (stopwatch_view) from the apps menu.",
+    "app_timers": "Hides row 22 of the app table (timer_home_view) from the apps menu.",
+    "app_alarms": "Hides row 23 of the app table (alarm_clock_view) from the apps menu.",
+    "app_calculator": "Hides row 24 of the app table (calc_view) from the apps menu.",
+    "app_calendar": "Hides row 25 of the app table (calendar_view) from the apps menu.",
+    "app_flashlight": "Hides row 26 of the app table (flash_light_view) from the apps menu.",
     "sin_metas_actividad": "Activity screens stop showing goals: the goal getter returns 0 (no /5000, /16, /90).",
 }
 
@@ -1308,7 +1372,9 @@ def lanzar_gui():
                 b3 = card(outer, 3, t("s3"), t("h3"), expand=True)
                 tb = tk.Frame(b3, bg=CARD)
                 tb.pack(fill="x", pady=(0, 6))
-                alerts = [f["id"] for f in feats if f["id"] not in ("sin_ai_apps", "sin_metas_actividad")]
+                alerts = [f["id"] for f in feats
+                          if f["id"] not in ("sin_ai_apps", "sin_metas_actividad")
+                          and f.get("group") != "apps_menu"]
                 flat_button(tb, t("preset_alerts"), lambda: marcar(alerts), small=True).pack(side="left")
                 flat_button(tb, t("preset_all"), lambda: marcar([f["id"] for f in feats]),
                             small=True).pack(side="left", padx=(6, 0))
@@ -1333,8 +1399,16 @@ def lanzar_gui():
                 sbar.pack(side="right", fill="y")
 
                 vars_feat = {}
+                grupo_visto = None
                 for feat in feats:
                     fid = feat["id"]
+                    g = feat.get("group")
+                    if g and g != grupo_visto:
+                        cab = tk.Frame(inner, bg=pal("CHIP_BG"))
+                        cab.pack(fill="x", pady=(8, 2))
+                        tk.Label(cab, text=t("grp_apps"), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                                 font=(FONT, 9, "bold"), anchor="w", padx=8, pady=3).pack(fill="x")
+                    grupo_visto = g
                     titulo = TEXTOS["feat"][estado["lang"]].get(fid) or feat.get("title", fid)
                     desc = (FEAT_DESC_EN.get(fid, feat.get("description", ""))
                             if estado["lang"] == "en" else feat.get("description", ""))
