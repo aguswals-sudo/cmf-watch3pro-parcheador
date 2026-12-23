@@ -1,7 +1,10 @@
 # parcheador — CLI y GUI
 
 - `parcheador.py`: CLI (`list`, `build`, `verify`).
-- `gui.py`: ventana Tkinter (sin dependencias externas) que envuelve la lógica.
+- `gui.py`: asistente Tkinter en 5 pasos (descargar imagen, reloj BLE, funciones con
+  presets, generar con historial/comparación, flashear) + vista Configurador.
+  Tkinter y stdlib para el parcheo; escanear/flashear/configurar requieren
+  `bleak` + `pycryptodome`.
 - `features.json`: catálogo de features y parches (`va`, `expect`, `new`, notas).
 - `repack.py`: lectura/construcción de AOTA, TEMP (LZMA/XZ) y SDFS
   (procedente de [cmf-watch3pro-languages](https://github.com/chrispetrou/cmf-watch3pro-languages), AGPL-3.0).

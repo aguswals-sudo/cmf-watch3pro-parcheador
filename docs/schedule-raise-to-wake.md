@@ -22,6 +22,11 @@ notify), AES-128-CBC framed with authkey auth, exactly like the rest of the
 protocol (see [docs/remove-alerts.md](remove-alerts.md) and the notes in the
 compatibility section below).
 
+## GUI
+
+`python3 parcheador/gui.py` → **Configurator** view in the header lets you set
+the schedule and toggle the setting without the CLI.
+
 ## Usage
 
 Requires Python 3 with `bleak` and `pycryptodome` (`pip install bleak

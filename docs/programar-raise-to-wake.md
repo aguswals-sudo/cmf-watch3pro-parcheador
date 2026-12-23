@@ -22,6 +22,11 @@ Va por el canal de comandos normal de CMF (`fff2` escritura / `fff1`
 notificación), con trama AES-128-CBC y authkey, igual que el resto del
 protocolo.
 
+## GUI
+
+`python3 parcheador/gui.py` → vista **Configurador** en la cabecera permite
+guardar el horario y encender/apagar sin usar la CLI.
+
 ## Uso
 
 Requiere Python 3 con `bleak` y `pycryptodome` (`pip install bleak

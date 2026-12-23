@@ -49,9 +49,13 @@ fuentes, ni `sdfs_k`, ni los `<version>` de `ota.xml`.
 
 - Python 3 (solo biblioteca estándar: `lzma`, `zlib`, `struct`, `json`, `tkinter`).
   La GUI necesita Tkinter (en Fedora/Bazzite ya viene; en Debian/Ubuntu: `sudo apt install python3-tk`).
+- Opcional para las partes en vivo/BLE (escanear y flashear en el asistente,
+  vista Configurador, `tools/`): `pip install bleak pycryptodome`. El núcleo del
+  parcheador sigue siendo solo stdlib.
 - La imagen oficial `JX402_w3pro_V1.0.1.77.bin` (SHA-256
-  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). Se consigue
-  en Nothing Archive o en los dumps de
+  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). El paso 1
+  del asistente la descarga (45 MB) y verifica el SHA-256 automáticamente; también
+  está en Nothing Archive o en los dumps de
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils)
   (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`).
 - Para **flashear** hace falta un flasher BLE aparte (ver
@@ -104,13 +108,22 @@ idempotente: si la imagen ya está en el estado pedido, la copia tal cual.
 python3 parcheador/gui.py
 ```
 
-Ventana Tkinter: asistente en 5 pasos (descargar o elegir la imagen oficial,
-elegir el reloj por BLE, marcar funciones con presets y detalles desplegables,
-generar con historial y comparación, y opcionalmente flashear). La cabecera
-tiene Español/English, modo nocturno/diurno (se recuerda) y enlace al repo. La
-vista **Configurador** programa Raise to wake por BLE. Flashear/escanear
-requieren `bleak` + `pycryptodome`; el núcleo del parcheador sigue siendo solo
-stdlib.
+Ventana Tkinter: asistente en 5 pasos
+
+1. **Imagen** — descarga la oficial (SHA-256 verificado) o elige un archivo.
+2. **Reloj** — escaneo BLE de relojes CMF y selección del que se va a flashear.
+3. **Funciones** — presets (*Solo avisos* / *Todo* / *Nada*) y detalles desplegables.
+4. **Generar** — ruta de salida, barra de progreso, *Abrir carpeta*, historial de
+   las últimas 5 generaciones (`~/.config/cmf-watch/history.json`, *Repetir última*)
+   y comparación con la oficial (qué funciones quedan desactivadas).
+5. **Flashear** — confirmación y flasheo por BLE (`tools/cmf_client.py`);
+   requiere `bleak` + `pycryptodome`.
+
+La cabecera tiene Español/English, modo nocturno/diurno (se recuerda en
+`~/.config/cmf-watch/parcheador-ui.json`), la vista **Configurador** (Raise to
+wake + horario por BLE) y enlace al repositorio. El núcleo del parcheador sigue
+siendo solo stdlib. Para pruebas, `CMF_TOOLS_STEP=1..5` y
+`CMF_TOOLS_VIEW=config` eligen el paso/vista inicial.
 
 ## Cómo funciona
 
@@ -193,13 +206,14 @@ Si esto te ha ahorrado alguna molestia, puedes invitarme a un café (100 % opcio
 .
 ├── parcheador/
 │   ├── parcheador.py   CLI: list / build / verify
-│   ├── gui.py          GUI Tkinter
+│   ├── gui.py          asistente Tkinter + vista Configurador
 │   ├── features.json   catálogo de features y parches
 │   └── repack.py       parsea y reconstruye AOTA/TEMP (de cmf-watch3pro-languages, AGPL)
 ├── docs/
 │   ├── quitar-avisos.md   guía paso a paso (avisos, búsqueda de parches, flasheo)
 │   ├── programar-raise-to-wake.md  Raise to wake por BLE y cómo programarlo
-│   └── schedule-raise-to-wake.md   ídem en inglés
+│   ├── schedule-raise-to-wake.md   ídem en inglés
+│   ├── programar-ajustes.md / configurador.md  configurador CLI/daemon (ES/EN)
 ├── tools/              helpers BLE opcionales (requieren bleak + pycryptodome)
 ├── configurador/
 │   ├── configurador.py CLI + lógica de ajustes del reloj por BLE y horarios

@@ -49,8 +49,11 @@ are **not** touched.
 
 - Python 3 (standard library only: `lzma`, `zlib`, `struct`, `json`, `tkinter`).
   The GUI needs Tkinter (Fedora/Bazzite ship it; Debian/Ubuntu: `sudo apt install python3-tk`).
+- Optional for the live/BLE parts (wizard watch scan & flash, Configurator view,
+  `tools/`): `pip install bleak pycryptodome`. The patcher core stays stdlib-only.
 - The official image `JX402_w3pro_V1.0.1.77.bin` (SHA-256
-  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). Available on
+  `cf381188eb5fe26a14047a03697e68b58785bdcd01c4baf8703d4624650c6352`). The wizard's
+  step 1 downloads it (45 MB) and verifies the SHA-256 automatically; it is also on
   Nothing Archive or in the
   [cmf-watch-utils](https://github.com/fmctools/cmf-watch-utils) dumps
   (`dumps/binaries/firmware/JX402_w3pro_V1.0.1.77.bin`).
@@ -103,12 +106,22 @@ the image is already in the requested state it is copied verbatim.
 python3 parcheador/gui.py
 ```
 
-Tkinter window: a 5-step wizard (download or pick the official image, pick the
-watch over BLE, tick features — with presets and collapsible details — build
-with history/comparison, and optionally flash the watch). Header has Spanish /
-English, night/day mode (remembered) and a link to the repo. The
-**Configurator** view schedules Raise to wake over BLE. Flashing/scanning need
-`bleak` + `pycryptodome`; the patcher core stays stdlib only.
+Tkinter window: a 5-step wizard
+
+1. **Image** — download the official image (SHA-256 verified) or browse to it.
+2. **Watch** — BLE scan for CMF watches and pick the one to flash.
+3. **Features** — presets (*Alerts only* / *All* / *None*), collapsible details.
+4. **Build** — output path, progress bar, *Open folder*, last-build history
+   (`~/.config/cmf-watch/history.json`, *Repeat last*) and a comparison with the
+   official image (which features are disabled).
+5. **Flash** — confirmation dialog, then BLE flashing (`tools/cmf_client.py`);
+   needs `bleak` + `pycryptodome`.
+
+The header has Spanish/English, night/day mode (remembered in
+`~/.config/cmf-watch/parcheador-ui.json`), the **Configurator** view (Raise to
+wake + schedule over BLE) and a link to the repository. The patcher core stays
+standard-library only. For testing, `CMF_TOOLS_STEP=1..5` and
+`CMF_TOOLS_VIEW=config` select the initial wizard step/view.
 
 ## How it works
 
@@ -188,14 +201,15 @@ If this saved you some annoyance, you can invite me to a coffee (completely opti
 .
 ├── parcheador/
 │   ├── parcheador.py   CLI: list / build / verify
-│   ├── gui.py          Tkinter GUI
+│   ├── gui.py          Tkinter wizard + Configurator view
 │   ├── features.json   patch catalogue
 │   └── repack.py       AOTA/TEMP parse & rebuild (from cmf-watch3pro-languages, AGPL)
 ├── docs/
 │   ├── remove-alerts.md   step-by-step guide (English)
 │   ├── quitar-avisos.md   guía paso a paso (Español)
 │   ├── schedule-raise-to-wake.md  BLE «Raise to wake» + scheduling (English)
-│   └── programar-raise-to-wake.md  ídem en Español
+│   ├── programar-raise-to-wake.md  ídem en Español
+│   ├── configurador.md / programar-ajustes.md  live configurator CLI/daemon (EN/ES)
 ├── tools/              optional BLE helpers (need bleak + pycryptodome)
 ├── configurador/
 │   ├── configurador.py CLI + lógica de ajustes del reloj por BLE y horarios

@@ -14,6 +14,12 @@ Ajustes nuevos: añadir a `AJUSTES` en `configurador/configurador.py` solo con
 opcode y payload verificados en Gadgetbridge
 (`cmfwatchpro/CmfPreferences.java`).
 
+## GUI
+
+The Tk assistant (`python3 parcheador/gui.py`) has a **Configurator** button in
+the header with the same settings (address, on/off times, save schedule, apply
+now) so you don't need the separate `configurador/gui.py` window.
+
 ## Uso
 
 La config vive en `~/.config/cmf-watch/config.json`.

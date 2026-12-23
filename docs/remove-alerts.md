@@ -82,6 +82,13 @@ Or with the GUI:
 python3 parcheador/gui.py
 ```
 
+The wizard walks through: **1 Image** (download or pick the official .bin) →
+**2 Watch** (optional BLE scan to pick the device) → **3 Features** (presets,
+details, tick what to remove) → **4 Build** (output, history, comparison) →
+**5 Flash**. The equivalent CLI step for this guide is ticking the alert
+features in step 3 and building in step 4 (skip step 5 if you flash with
+another tool).
+
 What `build` does internally:
 
 1. Unpacks the outer `AOTA` and `TEMP.bin` (`LZMA` chunks + XZ) and extracts

@@ -81,6 +81,13 @@ O con interfaz gráfica:
 python3 parcheador/gui.py
 ```
 
+El asistente va por pasos: **1 Imagen** (descargar o elegir el .bin oficial) →
+**2 Reloj** (escaneo BLE opcional para elegir el dispositivo) → **3 Funciones**
+(presets, detalles, marcar lo que se quita) → **4 Generar** (salida, historial,
+comparación) → **5 Flashear**. El equivalente por CLI para esta guía es marcar
+las funciones de avisos en el paso 3 y generar en el 4 (saltar el paso 5 si se
+flashea con otra herramienta).
+
 Qué hace `build` por dentro:
 
 1. Descomprime el `AOTA` externo y `TEMP.bin` (bloques `LZMA` + XZ) y saca
