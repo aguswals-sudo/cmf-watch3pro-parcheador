@@ -65,9 +65,10 @@ y dos `.timer` (`OnCalendar=*-*-* 23:00:00` / `07:00:00`).
   Al volver a usar la herramienta se re-empareja otra vez (mismo efecto). Usar
   un cliente cada vez, o re-emparejar Gadgetbridge después.
 
-- **Aún no probado en reloj físico por el mantenedor.** El opcode es del
-  driver del Watch 3 Pro en Gadgetbridge y la trama está testeada, pero
-  comprueba que el ajuste cambia de verdad antes de fiarte.
+- **Confirmado en reloj físico** (fw 1.0.1.77): ON enciende la pantalla al
+  levantar la muñeca, OFF no. Con la herramienta hay que esperar el acuse del
+  reloj (el script lo hace); si se usa Gadgetbridge, el mismo ajuste está en
+  Ajustes del dispositivo → Pantalla → «Activar pantalla al levantar».
 - **Una sola sesión BLE**: con el móvil conectado la herramienta no llega al
   reloj. Una ejecución programada necesita el móvil fuera de alcance o con el
   Bluetooth apagado — en el día a día el reloj está junto al móvil, así que

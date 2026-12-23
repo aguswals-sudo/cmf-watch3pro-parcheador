@@ -66,9 +66,11 @@ and two `.timer` units (`OnCalendar=*-*-* 23:00:00` / `07:00:00`).
   re-pair again (same breakage). Plan for one client at a time, or re-pair
   Gadgetbridge after using the tool.
 
-- **Not yet tested on a physical watch by the maintainers.** The opcode is
-  from Gadgetbridge's Watch 3 Pro driver and the frame is unit-tested, but
-  check the setting actually flips before relying on it.
+- **Confirmed on a physical watch** (fw 1.0.1.77): ON lights the screen on
+  wrist raise, OFF does not. With the tool, wait for the watch echo (the script
+  does); if you use Gadgetbridge instead, the same toggle lives in
+  Settings → Device settings → Pantalla → «Activar pantalla al levantar»
+  (Display → Lift to wake), and Gadgetbridge waits for the echo too.
 - **One BLE session**: if the phone is connected the tool cannot reach the
   watch. A scheduled run must happen while the phone is out of range or its
   Bluetooth is off — for most people the watch is next to the phone, which

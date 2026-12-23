@@ -42,11 +42,14 @@ async def set_wake_on_raise(address: str, enabled: bool) -> None:
     await client.connect()
     try:
         await client.authenticate()
-        await client.send_cmd(WAKE_ON_WRIST_RAISE, bytes([0x01 if enabled else 0x00]))
-        await asyncio.sleep(0.5)
+        payload = bytes([0x01 if enabled else 0x00])
+        await client.send_cmd(WAKE_ON_WRIST_RAISE, payload)
+        # The watch echoes the same command back; wait for it so the value is
+        # applied before disconnecting (closing right after the write can drop it).
+        await client.expect(WAKE_ON_WRIST_RAISE, timeout=10.0)
     finally:
         await client.disconnect()
-    print(f"Raise to wake -> {'ON' if enabled else 'OFF'}")
+    print(f"Raise to wake -> {'ON' if enabled else 'OFF'} (confirmed by watch)")
 
 
 def main(argv=None) -> int:
