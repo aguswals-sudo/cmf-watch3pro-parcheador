@@ -25,7 +25,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
