@@ -152,6 +152,21 @@ def feature_map(cfg):
     return {f["id"]: f for f in cfg["features"]}
 
 
+def check_feature_conflicts(cfg, ids):
+    """Aborta si dos features a aplicar pisan la misma VA (parches inconpatibles)."""
+    fmap = feature_map(cfg)
+    vistos = {}
+    for fid in ids:
+        for p in fmap[fid]["patches"]:
+            va = p["va"]
+            if va in vistos and vistos[va] != fid:
+                raise ParcheadorError(
+                    f"las features '{vistos[va]}' y '{fid}' pisan la misma dirección "
+                    f"0x{va:08x}: no se pueden combinar, elige una de las dos"
+                )
+            vistos[va] = fid
+
+
 def parse_feature_list(text, cfg, flag):
     if not text:
         return []
@@ -768,6 +783,8 @@ def cmd_build(args):
         raise ParcheadorError(
             "no se puede pedir a la vez --disable y --enable para: " + ", ".join(sorted(both))
         )
+
+    check_feature_conflicts(cfg, disable)
 
     img_path = Path(args.image)
     if not img_path.is_file():

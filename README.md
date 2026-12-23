@@ -39,6 +39,7 @@ of waiting I patched the firmware myself.
 | `stress_warning` | High **stress** warning | 1 |
 | `sport_detection` | Automatic **sport detection** popup | 2 |
 | `sin_ai_apps` | Hides **Voice Assistant**, **Essential News** and **Recording transcription** from the apps menu | 6 |
+| `sin_apps_extras` | Hides 15 more menu apps (running coach, workout records, active score, world clock, reminders, music, camera control, weather, breathing, stopwatch, timers, alarms, calculator, calendar, flashlight) — also hides the 3 AI apps; alternative to `sin_ai_apps`, do not combine | 10 |
 | `sin_metas_actividad` | Activity screens stop showing goals (`/5000`, `/16`, `/90`) → goal `0` | 4 |
 
 All patches are minimal: flip `bl` → `nop;nop`, reorder the apps table or redirect

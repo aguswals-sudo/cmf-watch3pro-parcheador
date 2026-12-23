@@ -81,6 +81,7 @@ def generar(ruta_in, ruta_out, ids_disable, features_path=None, log=print):
         if fid not in fmap:
             raise P.ParcheadorError(f"feature desconocida: {fid}")
 
+    P.check_feature_conflicts(cfg, ids_disable)
     blob = Path(ruta_in).read_bytes()
     log(f"Imagen de entrada: {ruta_in} ({len(blob):,} B)")
     F, Fi, hdr_o, _hdr_i = P.extract_app(blob, cfg, Path(ruta_in).name)
@@ -408,6 +409,7 @@ TEXTOS = {
             "stress_warning": "Avisos de estrés alto",
             "sport_detection": "Detección automática de deporte",
             "sin_ai_apps": "Apps de IA del menú (voz, noticias, transcripción)",
+            "sin_apps_extras": "Menos apps en el menú (entrenador, registros, puntuación, reloj mundial, recordatorios, música, cámara, tiempo, respiración, cronómetro, timers, alarmas, calculadora, calendario, linterna)",
             "sin_metas_actividad": "Metas en las pantallas de Actividad",
         },
         "en": {
@@ -419,6 +421,7 @@ TEXTOS = {
             "stress_warning": "High stress warnings",
             "sport_detection": "Automatic sport detection",
             "sin_ai_apps": "AI apps in the menu (voice, news, transcription)",
+            "sin_apps_extras": "Fewer apps in the menu (running coach, workouts, active score, world clock, reminders, music, camera, weather, breathing, stopwatch, timers, alarms, calculator, calendar, flashlight)",
             "sin_metas_actividad": "Goals on Activity screens",
         },
     },
@@ -433,6 +436,7 @@ FEAT_DESC_EN = {
     "stress_warning": "Neutralises the high stress warning msgbox (STRESS_WARNING_MSGBOX_ID 0x144).",
     "sport_detection": "Neutralises the automatic sport detection msgbox (SPORT_DETECTION_MSGBOX_ID 0x13b).",
     "sin_ai_apps": "Reorders the 30-app table so Voice Assistant, Essential News and recording transcription are hidden at the end.",
+    "sin_apps_extras": "Reorders the 30-app table leaving 12 visible and moving 18 to the end: running coach, workout records, active score, Essential News, transcription, world clock, reminders, music, camera control, weather, breathing, voice assistant, stopwatch, timers, alarms, calculator, calendar, flashlight. Cannot be combined with sin_ai_apps (same table).",
     "sin_metas_actividad": "Activity screens stop showing goals: the goal getter returns 0 (no /5000, /16, /90).",
 }
 

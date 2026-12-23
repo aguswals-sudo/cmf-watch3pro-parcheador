@@ -48,6 +48,11 @@ For all of them `expect` is the original `bl` (4 bytes) and `new` is `00bf00bf`
 
 Extras that are not "alerts" but ship in the catalogue:
 
+- `sin_apps_extras`: hides 15 more menu apps (running coach, workout records,
+  active score, world clock, reminders, music, camera control, weather,
+  breathing, stopwatch, timers, alarms, calculator, calendar, flashlight) and the
+  3 AI apps; it rewrites the same app table, so **do not combine it with
+  `sin_ai_apps`** (the patcher refuses overlapping patches).
 - `sin_ai_apps`: hides **Voice Assistant**, **Essential News** and **Recording
   transcription** from the apps menu. Reorders the 30-row apps table
   (`0x10215788`), moves rows 12 (recording) and 20 (voice) to the end, shrinks
