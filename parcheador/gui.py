@@ -28,7 +28,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
@@ -334,7 +334,9 @@ TEXTOS = {
         "cfg_send": "Enviar",
         "cfg_on": "Encender (HH:MM):",
         "cfg_off": "Apagar (HH:MM):",
-        "cfg_save": "Guardar horario",
+        "cfg_save": "Guardar y aplicar",
+        "wi_empty": "Pulsa «Leer estado» para consultar el reloj.",
+        "now": "ahora",
         "cfg_apply": "Aplicar según horario",
         "cfg_on_now": "Encender ahora",
         "cfg_off_now": "Apagar ahora",
@@ -486,7 +488,9 @@ TEXTOS = {
         "cfg_send": "Send",
         "cfg_on": "Turn on (HH:MM):",
         "cfg_off": "Turn off (HH:MM):",
-        "cfg_save": "Save schedule",
+        "cfg_save": "Save & apply",
+        "wi_empty": "Press “Read state” to query the watch.",
+        "now": "now",
         "cfg_apply": "Apply schedule now",
         "cfg_on_now": "Turn on now",
         "cfg_off_now": "Turn off now",
@@ -1405,37 +1409,49 @@ def lanzar_gui():
         v_on = widgets["cfg_on"].get().strip() if widgets.get("cfg_on") else ""
         v_off = widgets["cfg_off"].get().strip() if widgets.get("cfg_off") else ""
         try:
-            c = CFG.cargar_config()
-            on = CFG.formatea_hora(CFG.parse_hora(v_on))
-            off = CFG.formatea_hora(CFG.parse_hora(v_off))
+            on_t, off_t = CFG.parse_hora(v_on), CFG.parse_hora(v_off)
+            on, off = CFG.formatea_hora(on_t), CFG.formatea_hora(off_t)
             if on == off:
                 raise ValueError("on == off")
+            c = CFG.cargar_config()
             c.setdefault("schedules", {})[ajuste] = {"on": on, "off": off}
             c["ajuste"] = ajuste
             if v_addr:
                 c["address"] = v_addr
                 estado["cfg_addr_val"] = v_addr
             CFG.guardar_config(c)
-            set_estado(t("cfg_saved"), "OK")
             log(f"horario guardado: {ajuste} on {on} / off {off}")
-            addr_n = (v_addr or estado["device"] or "").strip()
-            if "(" in addr_n and addr_n.endswith(")"):
-                addr_n = addr_n[addr_n.rfind("(") + 1:-1]
-            if addr_n:
-                etiqueta = t("cfg_name_" + ajuste.replace("-", "_")).replace("_", " ")
-                cuerpo = f"{etiqueta}: {on} - {off}"
-
-                def nwork():
-                    CFG.enviar_notificacion(addr_n, t("notif_save_title"), cuerpo)
-                    return cuerpo
-
-                def ndone(_):
-                    log(t("notif_sent"))
-
-                run_bg(nwork, ndone, "sending")
         except Exception as exc:  # noqa: BLE001
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
+            return
+        addr_n = (v_addr or estado["device"] or "").strip()
+        if "(" in addr_n and addr_n.endswith(")"):
+            addr_n = addr_n[addr_n.rfind("(") + 1:-1]
+        if not addr_n:
+            set_estado(t("cfg_saved"), "OK")
+            return
+        etiqueta = t("cfg_name_" + ajuste.replace("-", "_")).replace("_", " ")
+        valor_ahora = "on" if CFG.estado_programado(datetime.now().time(), on_t, off_t) else "off"
+        cuerpo = f"{etiqueta}: {on} - {off} ({t('now')}: {valor_ahora})"
+
+        def work2():
+            CFG.enviar_ajuste(addr_n, ajuste, valor_ahora,
+                              aviso=(t("notif_save_title"), cuerpo))
+            c2 = CFG.cargar_config()
+            CFG.registrar_estado(c2, ajuste, valor_ahora)
+            c2["address"] = addr_n
+            CFG.guardar_config(c2)
+            return valor_ahora
+
+        def done2(val):
+            msg = t("log_cfg_ok", ajuste=ajuste, valor=val)
+            set_estado(msg, "OK")
+            log(msg)
+            if estado.get("watch_info"):
+                construir()
+
+        run_bg(work2, done2, "working")
 
     def cfg_systemd():
         if CFG is None:
@@ -1506,9 +1522,10 @@ def lanzar_gui():
             return valor
 
         def done(r):
-            txt = f"{ajuste} -> {r}"
             set_estado(t("log_cfg_ok", ajuste=ajuste, valor=r), "OK")
             log(t("log_cfg_ok", ajuste=ajuste, valor=r))
+            if estado.get("watch_info"):
+                construir()
 
         run_bg(work, done, "working")
 
@@ -1702,34 +1719,7 @@ def lanzar_gui():
             if estado["devices"] and not estado.get("cfg_dev_sel"):
                 v_cdev.set(estado["devices"][0][0])
                 elegir_dev()
-            flat_button(drow, t("wi_btn"), cfg_leer_estado, small=True).pack(side="left", padx=(8, 0))
             flat_button(drow, t("cfg_unit"), cfg_systemd, small=True).pack(side="right")
-
-            wi = estado.get("watch_info")
-            if wi:
-                wbox = tk.Frame(b6, bg=pal("CHIP_BG"))
-                wbox.pack(fill="x", pady=(0, 8))
-                tk.Label(wbox, text=f"● {t('wi_title')}: {wi.get('firmware', '?')} · {wi.get('address', '')} · {t('wi_ok')}",
-                         bg=pal("CHIP_BG"), fg=INK, font=(FONT, 10, "bold"), anchor="w",
-                         padx=10, pady=4).pack(fill="x")
-                est_local = ccfg.get("estado") or {}
-                scheds = ccfg.get("schedules") or {}
-                resumen = []
-                for nombre in nombres:
-                    nm = t("cfg_name_" + nombre.replace("-", "_")).replace("_", " ")
-                    val = (est_local.get(nombre) or {}).get("valor", "—")
-                    sc = scheds.get(nombre)
-                    extra = f" [{sc.get('on')}–{sc.get('off')}]" if sc else ""
-                    resumen.append(f"{nm}: {val}{extra}")
-                cols = 2
-                gridw = tk.Frame(wbox, bg=pal("CHIP_BG"))
-                gridw.pack(fill="x", padx=10, pady=(0, 4))
-                for i, linea in enumerate(resumen):
-                    tk.Label(gridw, text="· " + linea, bg=pal("CHIP_BG"), fg=INK,
-                             font=(FONT, 9), anchor="w").grid(row=i // cols, column=i % cols, sticky="w", padx=(0, 18), pady=1)
-                tk.Label(wbox, text=t("wi_hint"), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
-                         font=(FONT, 8), anchor="w", justify="left", wraplength=850,
-                         padx=10, pady=2).pack(fill="x")
 
             # --- cuerpo: barra lateral de ajustes + panel de detalle ------------
             body = tk.Frame(b6, bg=CARD)
@@ -1749,6 +1739,40 @@ def lanzar_gui():
             widgets["side_canvas"] = syc
             det = tk.Frame(body, bg=CARD)
             det.pack(side="left", fill="both", expand=True, padx=(16, 0))
+            rcol = tk.Frame(body, bg=pal("CHIP_BG"), width=255)
+            rcol.pack(side="left", fill="y", padx=(16, 0))
+            rcol.pack_propagate(False)
+
+            tk.Label(rcol, text=t("wi_title"), bg=pal("CHIP_BG"), fg=INK,
+                     font=(FONT, 11, "bold"), anchor="w", padx=10, pady=4).pack(fill="x")
+            wbtn_frame = tk.Frame(rcol, bg=pal("CHIP_BG"))
+            wbtn_frame.pack(fill="x", padx=10, pady=(0, 6))
+            flat_button(wbtn_frame, t("wi_btn"), cfg_leer_estado, small=True).pack(side="left")
+            wi = estado.get("watch_info")
+            if not wi:
+                tk.Label(rcol, text=t("wi_empty"), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                         font=(FONT, 9), anchor="w", justify="left", wraplength=225,
+                         padx=10, pady=4).pack(fill="x")
+            else:
+                tk.Label(rcol, text=f"● {t('wi_ok')} · fw {wi.get('firmware', '?')}",
+                         bg=pal("CHIP_BG"), fg=pal("OK"), font=(FONT, 9, "bold"),
+                         anchor="w", padx=10).pack(fill="x")
+                tk.Label(rcol, text=wi.get("address", ""), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                         font=("Monospace", 8), anchor="w", padx=10).pack(fill="x")
+                est_local = ccfg.get("estado") or {}
+                scheds = ccfg.get("schedules") or {}
+                lw = tk.Frame(rcol, bg=pal("CHIP_BG"))
+                lw.pack(fill="both", expand=True, padx=10, pady=(6, 2))
+                for nombre in nombres:
+                    nm = t("cfg_name_" + nombre.replace("-", "_")).replace("_", " ")
+                    val = (est_local.get(nombre) or {}).get("valor", "—")
+                    sc = scheds.get(nombre)
+                    extra = f" [{sc.get('on')}-{sc.get('off')}]" if sc else ""
+                    tk.Label(lw, text=f"· {nm}: {val}{extra}", bg=pal("CHIP_BG"), fg=INK,
+                             font=(FONT, 8), anchor="w", justify="left", wraplength=225).pack(fill="x", pady=1)
+                tk.Label(rcol, text=t("wi_hint"), bg=pal("CHIP_BG"), fg=pal("CHIP_FG"),
+                         font=(FONT, 7), anchor="w", justify="left", wraplength=225,
+                         padx=10, pady=2).pack(fill="x")
 
             def seleccionar(fid):
                 if widgets.get("cfg_addr") is not None:
@@ -1848,7 +1872,6 @@ def lanzar_gui():
                 sb = tk.Frame(sched, bg=CARD)
                 sb.grid(row=2, column=0, columnspan=4, sticky="w", padx=10, pady=(6, 10))
                 flat_button(sb, t("cfg_save"), lambda: cfg_guardar_horario(sel), primary=True, small=True).pack(side="left")
-                flat_button(sb, t("cfg_apply"), lambda: cfg_enviar(sel, None), small=True).pack(side="left", padx=(8, 0))
             else:
                 vals = list(info.get("valores", ()))
                 bf = tk.Frame(det, bg=CARD)
