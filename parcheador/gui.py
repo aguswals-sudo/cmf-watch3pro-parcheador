@@ -12,7 +12,10 @@ dispositivos; el parcheo lo hace parcheador.py (mismo directorio).
 import hashlib
 import json
 import os
+import shutil
 import sys
+import tarfile
+import tempfile
 import threading
 import urllib.request
 import webbrowser
@@ -25,7 +28,7 @@ import parcheador as P  # noqa: E402
 
 TITULO = "CMF Watch 3 Pro Tools"
 REPO_URL = "https://github.com/aguswals-sudo/cmf-watch3pro-tools"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 # CDN de Nothing (S3/CloudFront): enlace oficial indexado por Nothing Archive y
 # usado por cmf-watch3pro-languages. Se verifica el SHA-256 tras descargar.
 URL_OFICIAL = ("https://dmen2t88o28qi.cloudfront.net/ota/"
@@ -265,8 +268,8 @@ TEXTOS = {
     "es": {
         "title_window": "CMF Watch 3 Pro Tools",
         "sub": "Firmware oficial 1.0.1.77 · board jx402_08 · asistente: descargar, configurar, generar y flashear",
-        "wizard": "Asistente",
-        "config": "Configurador",
+        "wizard": "Parcheador de firmware",
+        "config": "Configurador del sistema",
         "step1": "1 · Imagen",
         "step2": "2 · Reloj",
         "step3": "3 · Funciones",
@@ -370,6 +373,11 @@ TEXTOS = {
         "cfg_name_heart_alerts": "Avisos de pulso y SpO2",
         "cfg_sched_title": "Programación automática (daemon en el PC)",
         "cfg_id": "ajuste",
+        "updating": "Actualizando…",
+        "check_upd": "Actualizar",
+        "upd_confirm": "Hay versión nueva: {v} (tienes {actual}).\\n¿Descargarla e instalarla ahora?",
+        "upd_done": "Actualizado a {v} ({n} archivos); reiniciando…",
+        "upd_done_restart": "Actualizado a {v}. La ventana se reiniciará ahora.",
         "s7": "Mensajes",
         "ready": "Listo.",
         "night": "Modo nocturno / diurno",
@@ -403,8 +411,8 @@ TEXTOS = {
     "en": {
         "title_window": "CMF Watch 3 Pro Tools",
         "sub": "Official firmware 1.0.1.77 · board jx402_08 · wizard: download, configure, build and flash",
-        "wizard": "Wizard",
-        "config": "Configurator",
+        "wizard": "Firmware patcher",
+        "config": "System configurator",
         "step1": "1 · Image",
         "step2": "2 · Watch",
         "step3": "3 · Features",
@@ -508,6 +516,11 @@ TEXTOS = {
         "cfg_name_heart_alerts": "Heart rate & SpO2 alerts",
         "cfg_sched_title": "Automatic schedule (daemon on the PC)",
         "cfg_id": "setting",
+        "updating": "Updating…",
+        "check_upd": "Update",
+        "upd_confirm": "New version available: {v} (you have {actual}).\\nDownload and install it now?",
+        "upd_done": "Updated to {v} ({n} files); restarting…",
+        "upd_done_restart": "Updated to {v}. The window will restart now.",
         "s7": "Messages",
         "ready": "Ready.",
         "night": "Night / day mode",
@@ -719,7 +732,7 @@ def lanzar_gui():
         "cmp": None, "historial": [],
         "prog": {"mode": "none", "val": 0, "text": ""},
         "cfg_sel": "raise-to-wake", "cfg_addr_val": "",
-        "profiles": {}, "log_saved": False,
+        "profiles": {}, "log_saved": False, "cfg_open": set(),
     }
     datos = {"cfg": cfg, "blob_info": None}
     widgets = {"canvas": None, "txt": None, "estado": None, "dot": None, "dot_id": None,
@@ -798,6 +811,54 @@ def lanzar_gui():
             set_estado(t("error"), "ACCENT")
             log(t("log_error") + str(exc))
 
+    def aplicar_actualizacion(version):
+        """Descarga main del repo, copia los archivos (sin .git, authkey, *.bin) y se reinicia."""
+        def work():
+            import urllib.request
+            url = "https://codeload.github.com/aguswals-sudo/cmf-watch3pro-tools/tar.gz/refs/heads/main"
+            with tempfile.TemporaryDirectory() as td:
+                tgz = Path(td) / "repo.tar.gz"
+                req = urllib.request.Request(url, headers={"User-Agent": "cmf-watch3pro-tools"})
+                with urllib.request.urlopen(req, timeout=90) as r, open(tgz, "wb") as f:
+                    shutil.copyfileobj(r, f)
+                with tarfile.open(tgz, "r:gz") as tf:
+                    try:
+                        tf.extractall(td, filter="data")
+                    except TypeError:
+                        tf.extractall(td)
+                roots = [q for q in Path(td).iterdir()
+                         if q.is_dir() and q.name.startswith("cmf-watch3pro-tools-")]
+                if not roots:
+                    raise RuntimeError("archivo de actualización inesperado")
+                src, dest_root = roots[0], HERE.parent
+                copiados = 0
+                for item in src.rglob("*"):
+                    rel = item.relative_to(src)
+                    if ".git" in rel.parts or "__pycache__" in rel.parts:
+                        continue
+                    if "authkey" in item.name.lower() or item.suffix == ".bin":
+                        continue
+                    dest = dest_root / rel
+                    if item.is_dir():
+                        dest.mkdir(parents=True, exist_ok=True)
+                    else:
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(item, dest)
+                        copiados += 1
+                return copiados
+
+        def done(n):
+            msg = t("upd_done", v=version, n=n)
+            log(msg)
+            set_estado(msg, "OK")
+            messagebox.showinfo(t("title_window"), t("upd_done_restart", v=version))
+            try:
+                os.execv(sys.executable, [sys.executable] + sys.argv)
+            except Exception as exc:  # noqa: BLE001
+                log(t("log_error") + str(exc))
+
+        run_bg(work, done, "updating")
+
     def comprobar_version():
         def work():
             import urllib.request
@@ -809,10 +870,11 @@ def lanzar_gui():
             if remota == APP_VERSION:
                 msg = t("upd_ok", v=remota)
                 set_estado(msg, "OK")
-            else:
-                msg = t("upd_new", v=remota, actual=APP_VERSION)
-                set_estado(msg, "WARN")
-            log(msg)
+                log(msg)
+                return
+            if messagebox.askyesno(t("title_window"),
+                                   t("upd_confirm", v=remota, actual=APP_VERSION)):
+                aplicar_actualizacion(remota)
 
         run_bg(work, done)
 
@@ -846,13 +908,7 @@ def lanzar_gui():
 
     # ---------------- rueda del ratón (sobre cualquier hijo del listado) ----
     def _rueda(event):
-        canvas = widgets.get("canvas")
-        if canvas is None or not canvas.winfo_exists():
-            return
         px, py = root.winfo_pointerxy()
-        cx, cy = canvas.winfo_rootx(), canvas.winfo_rooty()
-        if not (cx <= px < cx + canvas.winfo_width() and cy <= py < cy + canvas.winfo_height()):
-            return
         num = getattr(event, "num", None)
         if num == 4:
             d = -1
@@ -860,7 +916,14 @@ def lanzar_gui():
             d = 1
         else:
             d = -1 if getattr(event, "delta", 0) > 0 else 1
-        canvas.yview_scroll(d * 2, "units")
+        for clave in ("canvas", "side_canvas"):
+            canvas = widgets.get(clave)
+            if canvas is None or not canvas.winfo_exists():
+                continue
+            cx, cy = canvas.winfo_rootx(), canvas.winfo_rooty()
+            if cx <= px < cx + canvas.winfo_width() and cy <= py < cy + canvas.winfo_height():
+                canvas.yview_scroll(d * 2, "units")
+                return
 
     root.bind_all("<Button-4>", _rueda)
     root.bind_all("<Button-5>", _rueda)
@@ -1527,8 +1590,13 @@ def lanzar_gui():
         tema_btn.bind("<Enter>", _tip)
         tema_btn.bind("<Leave>", _untip)
 
-        outer = tk.Frame(root, bg=BG)
-        outer.pack(fill="both", expand=True, padx=22, pady=12)
+        paned = tk.PanedWindow(root, orient="vertical", bg=BG, sashwidth=8, bd=0,
+                               sashrelief="flat", showhandle=False)
+        paned.pack(fill="both", expand=True)
+        outer = tk.Frame(paned, bg=BG)
+        bottom = tk.Frame(paned, bg=BG)
+        paned.add(outer, stretch="always", minsize=280, padx=22, pady=8)
+        paned.add(bottom, minsize=90, height=165, padx=22, pady=8)
 
         # ---- vista configurador (menú de ajustes) ------------------------------
         if estado["vista"] == "config":
@@ -1551,9 +1619,10 @@ def lanzar_gui():
             dev_cb.pack(side="left", padx=(8, 0))
             tk.Label(drow, text=t("cfg_addr"), bg=CARD, fg=INK, font=(FONT, 10)).pack(side="left", padx=(10, 4))
             v_addr = tk.StringVar(value=estado.get("cfg_addr_val") or ccfg.get("address") or estado["device"])
-            ttk.Entry(drow, textvariable=v_addr, width=18, font=(FONT, 10)).pack(side="left")
-            widgets["cfg_addr"] = v_addr
+            addr_lbl = tk.Label(drow, textvariable=v_addr, bg=CARD, fg=MUTED, font=("Monospace", 9))
+            addr_lbl.pack(side="left", padx=(0, 4))
             v_addr.trace_add("write", lambda *a: estado.__setitem__("cfg_addr_val", v_addr.get()))
+            widgets["cfg_addr"] = v_addr
 
             def elegir_dev(_e=None):
                 val = v_cdev.get()
@@ -1573,9 +1642,19 @@ def lanzar_gui():
             # --- cuerpo: barra lateral de ajustes + panel de detalle ------------
             body = tk.Frame(b6, bg=CARD)
             body.pack(fill="both", expand=True)
-            side = tk.Frame(body, bg=pal("CHIP_BG"), width=240)
-            side.pack(side="left", fill="y")
-            side.pack_propagate(False)
+            side_wrap = tk.Frame(body, bg=pal("CHIP_BG"), width=250)
+            side_wrap.pack(side="left", fill="y")
+            side_wrap.pack_propagate(False)
+            syc = tk.Canvas(side_wrap, bg=pal("CHIP_BG"), highlightthickness=0)
+            ssb = ttk.Scrollbar(side_wrap, orient="vertical", command=syc.yview)
+            syc.configure(yscrollcommand=ssb.set)
+            ssb.pack(side="right", fill="y")
+            syc.pack(side="left", fill="both", expand=True)
+            side = tk.Frame(syc, bg=pal("CHIP_BG"))
+            win_s = syc.create_window((0, 0), window=side, anchor="nw")
+            side.bind("<Configure>", lambda e: syc.configure(scrollregion=syc.bbox("all")))
+            syc.bind("<Configure>", lambda e: syc.itemconfig(win_s, width=e.width))
+            widgets["side_canvas"] = syc
             det = tk.Frame(body, bg=CARD)
             det.pack(side="left", fill="both", expand=True, padx=(16, 0))
 
@@ -1592,13 +1671,33 @@ def lanzar_gui():
                 ("cfg_cat_watch", ["time-format", "length-unit", "temp-unit"]),
                 ("cfg_cat_tools", ["find-watch"]),
             ]
+            abiertos = estado.setdefault("cfg_open", set())
+
+            def alternar_cat(clave):
+                if widgets.get("cfg_addr") is not None:
+                    estado["cfg_addr_val"] = widgets["cfg_addr"].get().strip()
+                if clave in abiertos:
+                    abiertos.discard(clave)
+                else:
+                    abiertos.add(clave)
+                construir()
+
             puestas = set()
             for cab_key, ids in cats:
                 ids = [i for i in ids if i in nombres]
                 if not ids:
                     continue
-                tk.Label(side, text=t(cab_key), bg=pal("STEP_OFF"), fg="#dfe6f2",
-                         font=(FONT, 8, "bold"), anchor="w", padx=10, pady=3).pack(fill="x", pady=(6, 0))
+                if sel in ids:
+                    abiertos.add(cab_key)
+                abierto = cab_key in abiertos
+                hdr = tk.Label(side, text=("▾ " if abierto else "▸ ") + t(cab_key),
+                               bg=pal("STEP_OFF"), fg="#dfe6f2",
+                               font=(FONT, 8, "bold"), anchor="w", padx=8, pady=4, cursor="hand2")
+                hdr.pack(fill="x", pady=(6, 0))
+                hdr.bind("<Button-1>", lambda e, k=cab_key: alternar_cat(k))
+                puestas.update(ids)
+                if not abierto:
+                    continue
                 for fid in ids:
                     activo = fid == sel
                     nm = t("cfg_name_" + fid.replace("-", "_")).replace("_", " ")
@@ -1911,8 +2010,8 @@ def lanzar_gui():
                 flat_button(navb, t("next"), lambda: ir_paso(estado["paso"] + 1), primary=True).pack(side="right")
 
         # ---- estado + mensajes + pie (común) -------------------------------------
-        sb = tk.Frame(outer, bg=BG)
-        sb.pack(fill="x", pady=(0, 6))
+        sb = tk.Frame(bottom, bg=BG)
+        sb.pack(fill="x", pady=(0, 4))
         dot = tk.Canvas(sb, width=12, height=12, bg=BG, highlightthickness=0)
         dot.pack(side="left", padx=(2, 6))
         dot_id = dot.create_oval(1, 1, 11, 11, fill=MUTED, outline="")
@@ -1920,10 +2019,10 @@ def lanzar_gui():
         estado_lbl.pack(side="left")
         widgets["dot"], widgets["dot_id"], widgets["estado"] = dot, dot_id, estado_lbl
 
-        b7 = card(outer, None, t("s7"), expand=True)
+        b7 = card(bottom, None, t("s7"), expand=True)
         log_frame = tk.Frame(b7, bg=CARD)
         log_frame.pack(fill="both", expand=True)
-        txt = tk.Text(log_frame, height=5, wrap="word", state="disabled",
+        txt = tk.Text(log_frame, height=3, wrap="word", state="disabled",
                       font=("Monospace", 9), relief="flat", bd=0, highlightthickness=0,
                       background=pal("CONSOLE_BG"),
                       foreground=pal("CONSOLE_FG"), insertbackground=pal("CONSOLE_FG"),
@@ -1939,7 +2038,7 @@ def lanzar_gui():
             txt.see("end")
             txt.configure(state="disabled")
 
-        pie = tk.Frame(outer, bg=BG)
+        pie = tk.Frame(bottom, bg=BG)
         pie.pack(fill="x", pady=(2, 0))
         repo_lbl = tk.Label(pie, text=t("repo"), bg=BG, fg=ACCENT, font=(FONT, 9, "underline"),
                             cursor="hand2")
